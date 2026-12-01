@@ -11,7 +11,7 @@ Underwing Core lets you organize your estate information, designate trusted cont
 - Runs a dead man's switch in **trip** (date-based) or **heartbeat** (check-in) mode
 - Notifies contacts with a claim link when a switch triggers
 - Generates encrypted release packets and delivers decryption keys to verified contacts
-- Optionally integrates with [Underwing Relay](https://underwing.life) for cloud monitoring, escrow, and managed delivery
+- Can connect to Underwing Relay, a paid service for cloud monitoring, escrow, and managed delivery. Relay is not open yet.
 
 ## What it is NOT
 
@@ -26,11 +26,13 @@ Underwing Core lets you organize your estate information, designate trusted cont
 |------|---------|---------|-------------|
 | **Vault** | Local disk | This host must be reachable | None |
 | **Packet Mirror** | S3-compatible | Packet copy survives host loss | S3 credentials |
-| **Relay Monitoring** | Local or S3 | This host must still execute | Underwing Relay subscription |
-| **Relay Escrow** | Relay server | Relay executes if host is gone | Underwing Relay subscription |
+| **Relay Monitoring** | Local or S3 | This host must still execute | Underwing Relay subscription (not open yet) |
+| **Relay Escrow** | Relay server | Relay executes if host is gone | Underwing Relay subscription (not open yet) |
 | **Hosted** | Underwing cloud | Fully managed | Underwing Hosted subscription |
 
 Vault Mode is the default. **It does not guarantee automated release if this host goes offline.**
+
+Underwing Relay is not open yet, so plan around Vault or Packet Mirror for now. Underwing Hosted, the fully managed service, is open at [underwing.life](https://underwing.life).
 
 ## Quick start
 
@@ -73,7 +75,7 @@ After setup, the Settings page lets you configure:
 
 - Notification providers (SMTP, Telegram)
 - S3-compatible storage for Packet Mirror mode
-- Relay connection (if subscribed)
+- Relay connection (once Relay is open)
 - Two-factor authentication (TOTP)
 
 ## Configuration reference
