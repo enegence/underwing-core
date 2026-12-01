@@ -1,7 +1,5 @@
 # Underwing Core: OSS Phase 4 Completion Notes
 
-These notes were written before the rename, when the product was called Aegis Core and its settings were named `AEGIS_*`. The settings are now `UNDERWING_*` (the old names still work; see [upgrading.md](upgrading.md#upgrading-from-aegis-core)). The setting names below are left as they were at the time.
-
 ## Phase summary
 
 OSS Phase 4 delivered the alpha polish layer on top of Phase 3's functional core.
@@ -24,7 +22,7 @@ Goal: make Underwing Core self-hostable, documented, and safe for cautious alpha
 - App.tsx routes `authStatus === 'setup'` to Setup page
 
 ### Task 3: Interactive setup.sh
-- `setup.sh`: generates AEGIS_SECRET_KEY (64 bytes) and AEGIS_FIELD_ENCRYPTION_KEY (32 bytes)
+- `setup.sh`: generates UNDERWING_SECRET_KEY (64 bytes) and UNDERWING_FIELD_ENCRYPTION_KEY (32 bytes)
 - Optional SMTP, Telegram, and S3 prompts
 - Writes `.env`, creates `./data/packets`, prints colored next steps
 - `.env.example` fully annotated reference
@@ -61,9 +59,9 @@ Goal: make Underwing Core self-hostable, documented, and safe for cautious alpha
 - DangerZone backup reminder before destructive actions
 
 ### Task 8: Docker and runtime hardening
-- Config validation: AEGIS_SECRET_KEY ≥ 64 chars, AEGIS_FIELD_ENCRYPTION_KEY must be exactly 64 hex chars
+- Config validation: UNDERWING_SECRET_KEY ≥ 64 chars, UNDERWING_FIELD_ENCRYPTION_KEY must be exactly 64 hex chars
 - Startup: ensures `data/packets/` directory exists
-- Dockerfile: HEALTHCHECK via wget every 30s, AEGIS_DATA_DIR env
+- Dockerfile: HEALTHCHECK via wget every 30s, UNDERWING_DATA_DIR env
 - docker-compose.yml: bind mount `./data:/data`, healthcheck params
 - `.dockerignore`: excludes `.env`, `data/`, `node_modules/`, test files
 

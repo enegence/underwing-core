@@ -211,6 +211,8 @@ select.input { appearance: none; padding-right: 38px; background-image: url("dat
 .chip.on { border-color: var(--ink); background: #FFF8E1; box-shadow: inset 0 0 0 1px var(--ink); }
 
 /* ── The desk: a rail of index tabs, and the sheet they open ── */
+.skip { position: absolute; left: 12px; top: -80px; z-index: 100; padding: 10px 16px; background: var(--ink); color: var(--paper); font-weight: 600; border-radius: var(--r); text-decoration: none; }
+.skip:focus { top: 12px; color: var(--paper); }
 .app-shell { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); max-width: 1364px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: 0 44px 0 24px; }
 .app-shell__sidebar { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding: 28px 0 24px; min-height: 0; }
 .app-shell__brand { appearance: none; border: 0; background: none; cursor: pointer; padding: 0 0 0 6px; align-self: flex-start; border-radius: var(--r); }
@@ -419,6 +421,9 @@ select.input { appearance: none; padding-right: 38px; background-image: url("dat
   .cols, .cols.wide-first, .tiles { grid-template-columns: minmax(0, 1fr); }
   .btn, .btn.sm { min-height: 44px; }
   .chip { min-height: 44px; }
+  .check { min-height: 44px; align-items: center; }
+  .check input { margin-top: 0; }
+  .input { min-height: 48px; }
   .set { grid-template-columns: minmax(0, 1fr); }
   .set-index { display: flex; gap: 4px; overflow-x: auto; padding: 10px var(--pad); margin: 0 calc(-1 * var(--pad)); border-bottom: 1px solid var(--line-2); scrollbar-width: none; scroll-snap-type: x proximity; }
   .set-index::-webkit-scrollbar { display: none; }

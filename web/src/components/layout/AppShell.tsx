@@ -29,6 +29,7 @@ export default function AppShell({ children, navItems, releaseTo, statusLines, o
 
   return (
     <div className="app-shell">
+      <a className="skip" href="#main">Skip to main content</a>
       <aside className="app-shell__sidebar">
         <button type="button" className="app-shell__brand" onClick={() => navigate(navItems[0]?.to ?? '/')}>
           <UnderwingLockup />
@@ -78,7 +79,7 @@ export default function AppShell({ children, navItems, releaseTo, statusLines, o
         </div>
       </aside>
 
-      <main className="app-shell__main">
+      <main className="app-shell__main" id="main" tabIndex={-1}>
         <div className="sheet">{children}</div>
       </main>
     </div>
