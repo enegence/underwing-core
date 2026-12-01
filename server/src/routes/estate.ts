@@ -4,7 +4,11 @@ import { eq, asc } from 'drizzle-orm';
 import { estateItems } from '../db/schema.js';
 import { encryptField, decryptField } from '../services/field-encrypt.js';
 
-const createSchema = z.object({
+// The fields, with no defaults. Defaults belong to creating only: zod 4
+// applies a default even to a field made optional by .partial(), so an update
+// schema derived from the create schema would write the defaults back over
+// the stored values whenever a request leaves a field out.
+const estateItemFields = z.object({
   category: z.string().min(1),
   title: z.string().min(1).max(500),
   institutionName: z.string().max(500).nullable().optional(),
@@ -13,11 +17,16 @@ const createSchema = z.object({
   assetDescription: z.string().max(5000).nullable().optional(),
   locationNotes: z.string().max(5000).nullable().optional(),
   executorNotes: z.string().max(5000).nullable().optional(),
-  sensitiveFlag: z.boolean().optional().default(false),
-  sortOrder: z.number().optional().default(0),
+  sensitiveFlag: z.boolean().optional(),
+  sortOrder: z.number().optional(),
 });
 
-const updateSchema = createSchema.partial();
+const createSchema = estateItemFields.extend({
+  sensitiveFlag: estateItemFields.shape.sensitiveFlag.default(false),
+  sortOrder: estateItemFields.shape.sortOrder.default(0),
+});
+
+const updateSchema = estateItemFields.partial();
 
 function decryptItem(item: typeof estateItems.$inferSelect, key: string) {
   return {

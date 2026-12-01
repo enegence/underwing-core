@@ -1,6 +1,7 @@
 import { inArray, eq } from 'drizzle-orm';
 import { switches, releaseRuns, workerHeartbeats } from '../db/schema.js';
-import type { AegisDb } from '../db/index.js';
+import type { UnderwingDb } from '../db/index.js';
+import { readEnv } from '../env.js';
 import type { SwitchRecord } from '../services/switch-repository.js';
 import { evaluateAndTransition } from '../services/switch-engine.js';
 import { processRemindersForSwitch } from '../services/reminders.js';
@@ -13,6 +14,7 @@ import {
 } from '../repositories/release-run-repository.js';
 import { writeAuditEvent } from '../services/audit.js';
 import { purgeExpiredIdempotencyKeys } from '../services/idempotency-keys.js';
+import { sendRelayHeartbeatIfDue } from '../services/relay-client.js';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -23,7 +25,7 @@ export interface WorkerSyncConfig {
 }
 
 export interface WorkerOptions {
-  intervalMs?: number;       // default: AEGIS_WORKER_INTERVAL_SECONDS * 1000 || 60000
+  intervalMs?: number;       // default: UNDERWING_WORKER_INTERVAL_SECONDS * 1000 || 60000
   runImmediately?: boolean;  // run once on start, default false
   syncConfig?: WorkerSyncConfig;
 }
@@ -42,7 +44,7 @@ export interface WorkerRunResult {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-async function loadEvaluableSwitches(db: AegisDb): Promise<SwitchRecord[]> {
+async function loadEvaluableSwitches(db: UnderwingDb): Promise<SwitchRecord[]> {
   const rows = await db
     .select()
     .from(switches)
@@ -88,7 +90,7 @@ async function loadEvaluableSwitches(db: AegisDb): Promise<SwitchRecord[]> {
  * The actual deduplication for notifications/uploads is enforced by idempotency
  * keys checked in the cascade/packet build layers.
  */
-export async function recoverActiveReleaseRuns(db: AegisDb): Promise<number> {
+export async function recoverActiveReleaseRuns(db: UnderwingDb): Promise<number> {
   const rows = await db
     .select()
     .from(releaseRuns)
@@ -118,7 +120,7 @@ export async function recoverActiveReleaseRuns(db: AegisDb): Promise<number> {
 
 // ─── Release run cascade helpers ──────────────────────────────────────────────
 
-async function loadActiveReleaseRuns(db: AegisDb): Promise<ReleaseRunRecord[]> {
+async function loadActiveReleaseRuns(db: UnderwingDb): Promise<ReleaseRunRecord[]> {
   const rows = await db
     .select()
     .from(releaseRuns)
@@ -147,7 +149,7 @@ async function loadActiveReleaseRuns(db: AegisDb): Promise<ReleaseRunRecord[]> {
 }
 
 async function progressReleaseRuns(
-  db: AegisDb,
+  db: UnderwingDb,
   now: Date,
   syncConfig: WorkerSyncConfig,
 ): Promise<void> {
@@ -193,7 +195,7 @@ async function progressReleaseRuns(
 
 // ─── Heartbeat persistence ─────────────────────────────────────────────────────
 
-async function upsertHeartbeatTick(db: AegisDb, now: Date): Promise<void> {
+async function upsertHeartbeatTick(db: UnderwingDb, now: Date): Promise<void> {
   try {
     await db
       .insert(workerHeartbeats)
@@ -207,7 +209,7 @@ async function upsertHeartbeatTick(db: AegisDb, now: Date): Promise<void> {
   }
 }
 
-async function upsertHeartbeatSuccess(db: AegisDb, now: Date, durationMs: number): Promise<void> {
+async function upsertHeartbeatSuccess(db: UnderwingDb, now: Date, durationMs: number): Promise<void> {
   try {
     await db
       .insert(workerHeartbeats)
@@ -221,7 +223,7 @@ async function upsertHeartbeatSuccess(db: AegisDb, now: Date, durationMs: number
   }
 }
 
-async function upsertHeartbeatError(db: AegisDb, now: Date, errorRedacted: string): Promise<void> {
+async function upsertHeartbeatError(db: UnderwingDb, now: Date, errorRedacted: string): Promise<void> {
   try {
     await db
       .insert(workerHeartbeats)
@@ -238,7 +240,7 @@ async function upsertHeartbeatError(db: AegisDb, now: Date, errorRedacted: strin
 // ─── runWorkerOnce ─────────────────────────────────────────────────────────────
 
 export async function runWorkerOnce(
-  db: AegisDb,
+  db: UnderwingDb,
   now: Date = new Date(),
   syncConfig?: WorkerSyncConfig,
 ): Promise<WorkerRunResult> {
@@ -287,15 +289,27 @@ export async function runWorkerOnce(
     await progressReleaseRuns(db, now, syncConfig);
   }
 
+  // 5. Underwing Relay heartbeat (at most once per interval; no-op when unlinked).
+  if (syncConfig?.fieldEncryptionKey) {
+    try {
+      const hb = await sendRelayHeartbeatIfDue(db, syncConfig.fieldEncryptionKey, now);
+      if (!hb.sent && hb.reason !== 'not_due' && hb.reason !== 'not_linked') {
+        console.warn(`[worker] relay heartbeat not accepted: ${hb.reason}`);
+      }
+    } catch (err) {
+      console.error('[worker] relay heartbeat error:', err instanceof Error ? err.message : 'unknown');
+    }
+  }
+
   return result;
 }
 
 // ─── startWorker ──────────────────────────────────────────────────────────────
 
-export function startWorker(db: AegisDb, options?: WorkerOptions): WorkerHandle {
+export function startWorker(db: UnderwingDb, options?: WorkerOptions): WorkerHandle {
   const intervalMs =
     options?.intervalMs ??
-    parseInt(process.env.AEGIS_WORKER_INTERVAL_SECONDS ?? '60') * 1000;
+    parseInt(readEnv('WORKER_INTERVAL_SECONDS') ?? '60') * 1000;
 
   const syncConfig = options?.syncConfig;
   let running = true;

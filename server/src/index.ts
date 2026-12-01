@@ -9,7 +9,8 @@ import { existsSync } from 'fs';
 import { createServer } from 'node:net';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { loadConfig, type AppConfig } from './config.js';
-import { getDb, createTestDb, type AegisDb } from './db/index.js';
+import { readEnv } from './env.js';
+import { getDb, createTestDb, type UnderwingDb } from './db/index.js';
 import { createLoggerConfig } from './logger.js';
 import authPlugin from './auth/plugin.js';
 import { healthRoutes } from './routes/health.js';
@@ -31,7 +32,7 @@ import { seedSettingsFromEnvironment } from './services/env-settings.js';
 declare module 'fastify' {
   interface FastifyInstance {
     config: AppConfig;
-    db: AegisDb;
+    db: UnderwingDb;
     requireAuth: (req: import('fastify').FastifyRequest, reply: import('fastify').FastifyReply) => Promise<void>;
     requireCsrf: (req: import('fastify').FastifyRequest, reply: import('fastify').FastifyReply) => Promise<void>;
   }
@@ -158,16 +159,16 @@ async function start() {
     const listenPort = await findAvailablePort(config.port, config.host);
     await app.listen({ port: listenPort, host: config.host });
     if (listenPort !== config.port) {
-      console.warn(`Requested port ${config.port} is unavailable; Aegis server listening on ${config.host}:${listenPort}`);
+      console.warn(`Requested port ${config.port} is unavailable; Underwing Core server listening on ${config.host}:${listenPort}`);
     } else {
-      console.log(`Aegis server listening on ${config.host}:${listenPort}`);
+      console.log(`Underwing Core server listening on ${config.host}:${listenPort}`);
     }
   } catch (err) {
     app.log.error(err);
     process.exit(1);
   }
 
-  if (process.env.AEGIS_WORKER_ENABLED === 'true') {
+  if (readEnv('WORKER_ENABLED') === 'true') {
     workerHandle = startWorker(app.db, {
       syncConfig: {
         fieldEncryptionKey: config.fieldEncryptionKey,

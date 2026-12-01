@@ -1,4 +1,4 @@
-# Threat Model — Aegis Core (OSS)
+# Threat Model: Underwing Core (OSS)
 
 Last updated: 2026-05-14
 Status: Alpha — Phase 5 baseline
@@ -7,7 +7,7 @@ Status: Alpha — Phase 5 baseline
 
 ## Overview
 
-Aegis Core is a single-owner, self-hosted digital legacy release system. The owner configures switches, contacts, and estate information on their private server. When a switch triggers, the system notifies designated contacts and releases an encrypted information packet.
+Underwing Core is a single-owner, self-hosted digital legacy release system. The owner configures switches, contacts, and estate information on their private server. When a switch triggers, the system notifies designated contacts and releases an encrypted information packet.
 
 ---
 
@@ -98,7 +98,7 @@ Aegis Core is a single-owner, self-hosted digital legacy release system. The own
 2. **TOTP recovery codes implemented (Phase 5 Task 10).** Single-use codes generated at TOTP setup, stored hashed, can be regenerated.
 3. **No password reset flow.** Lost password requires manual DB reset.
 4. **Claim PIN rate limit is in-memory.** Server restart resets the counter.
-5. **Single field encryption key.** Compromise of `AEGIS_FIELD_ENCRYPTION_KEY` decrypts all fields for all users.
+5. **Single field encryption key.** Compromise of `UNDERWING_FIELD_ENCRYPTION_KEY` decrypts all fields for all users.
 6. **Deterministic CSRF tokens.** Not time-bounded; valid for the session lifetime.
 7. **OSS has no relay link security model yet.** Auth-code exchange is Phase 5.
 

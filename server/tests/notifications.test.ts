@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
-import { createTestDb, type AegisDb } from '../src/db/index.js';
+import { createTestDb, type UnderwingDb } from '../src/db/index.js';
 import { appSettings, notificationEvents } from '../src/db/schema.js';
 import { renderTemplate } from '../src/services/notification-templates.js';
 import {
@@ -117,7 +117,7 @@ describe('sendSmtpNotification', () => {
     const result = await sendSmtpNotification(TEST_SMTP_CONFIG, {
       to: 'contact@example.com',
       subject: 'Test',
-      body: 'Hello from Aegis',
+      body: 'Hello from Underwing',
       purpose: 'test',
     });
 
@@ -161,7 +161,7 @@ describe('sendTelegramNotification', () => {
 
     const result = await sendTelegramNotification(TEST_TELEGRAM_CONFIG, {
       to: '123456789',
-      body: 'Aegis notification',
+      body: 'Underwing notification',
       purpose: 'reminder',
     });
 
@@ -177,7 +177,7 @@ describe('sendTelegramNotification', () => {
 
     const result = await sendTelegramNotification(TEST_TELEGRAM_CONFIG, {
       to: '123456789',
-      body: 'Aegis notification',
+      body: 'Underwing notification',
       purpose: 'test',
     });
 
@@ -189,7 +189,7 @@ describe('sendTelegramNotification', () => {
 // ─── Dispatch notification tests ─────────────────────────────────────────────
 
 describe('dispatchNotification', () => {
-  let db: AegisDb;
+  let db: UnderwingDb;
 
   beforeAll(() => {
     db = createTestDb();

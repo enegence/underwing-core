@@ -1,12 +1,17 @@
+import { buildHeartbeatBody, getRelayCredentials, normalizeRelayBaseUrl, postHeartbeat, uploadPacketForEscrow, RelayUploadError } from '../services/relay-client.js';
+import { buildPacket as buildEscrowPacket } from '../services/packet-builder.js';
+import { loadPacketKey } from '../repositories/packet-repository.js';
+import { readFileSync } from 'fs';
 import type { FastifyInstance } from 'fastify';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { appSettings, owner } from '../db/schema.js';
-import type { AegisDb } from '../db/index.js';
+import type { UnderwingDb } from '../db/index.js';
 import { encryptField, decryptField } from '../services/field-encrypt.js';
 import { writeAuditEvent } from '../services/audit.js';
 import { getSmtpConfig, getTelegramConfig, dispatchNotification } from '../services/notifications.js';
 import { testSmtpConnection } from '../services/providers/smtp.js';
+import { DEFAULT_S3_PREFIX } from '../services/storage/naming.js';
 import {
   SmtpSettingsInputSchema,
   TelegramSettingsInputSchema,
@@ -28,10 +33,10 @@ const S3UpdateSchema = z.object({
   endpoint: z.string().optional(),
   region: z.string().min(1),
   bucket: z.string().min(1),
-  prefix: z.string().default('aegis'),
+  prefix: z.string().optional(), // omitted = keep the saved prefix, or the default on first save
   accessKeyId: z.string().optional().default(''),
   secretAccessKey: z.string().optional(), // empty = keep existing
-  forcePathStyle: z.boolean().default(false),
+  forcePathStyle: z.boolean().optional(), // omitted = keep the saved choice (off on first save)
 });
 
 const RelayUpdateSchema = z.object({
@@ -50,7 +55,7 @@ const PacketsUpdateSchema = z.object({
 });
 
 async function upsertSetting(
-  db: AegisDb,
+  db: UnderwingDb,
   key: string,
   value: string,
   encrypted: boolean,
@@ -212,12 +217,14 @@ export async function settingsRoutes(app: FastifyInstance) {
     const s3HasAccessKey = (await getSettingRow(db, 's3_access_key_id_encrypted'))?.value != null
       || (await getSettingRow(db, 's3_access_key_id'))?.value != null;
     const s3HasSecretKey = (await getSettingRow(db, 's3_secret_access_key_encrypted'))?.value != null;
+    const s3ForcePathStyle = (await getPlainSetting(db, 's3_force_path_style')) === 'true';
     const s3LastVerified = await getPlainSetting(db, 's3_last_verified_at');
 
     // Relay
     const relayUrl = await getPlainSetting(db, 'relay_url');
     const relayHasKey = (await getSettingRow(db, 'relay_api_key_encrypted'))?.value != null;
     const relayLastHeartbeat = await getPlainSetting(db, 'relay_last_heartbeat_at');
+    const relayLastHeartbeatError = await getPlainSetting(db, 'relay_last_heartbeat_error');
     const relayConnectionId = await getPlainSetting(db, 'relay_connection_id');
 
     // Deployment mode and packets
@@ -256,6 +263,7 @@ export async function settingsRoutes(app: FastifyInstance) {
         region: s3Region,
         prefix: s3Prefix,
         endpoint: s3Endpoint,
+        forcePathStyle: s3ForcePathStyle,
         hasAccessKey: s3HasAccessKey && s3HasSecretKey,
         lastVerifiedAt: s3LastVerified,
       },
@@ -264,6 +272,7 @@ export async function settingsRoutes(app: FastifyInstance) {
         relayUrl,
         apiKeyConfigured: relayHasKey,
         lastHeartbeatAt: relayLastHeartbeat,
+        lastHeartbeatError: relayLastHeartbeatError || null,
         connectionId: relayConnectionId,
       },
       security: {
@@ -355,8 +364,12 @@ export async function settingsRoutes(app: FastifyInstance) {
     if (body.endpoint !== undefined) await upsertSetting(db, 's3_endpoint', body.endpoint, false);
     await upsertSetting(db, 's3_region', body.region, false);
     await upsertSetting(db, 's3_bucket', body.bucket, false);
-    await upsertSetting(db, 's3_prefix', body.prefix, false);
-    await upsertSetting(db, 's3_force_path_style', String(body.forcePathStyle), false);
+    // A prefix already saved (for example `aegis` on an install from before the
+    // rename) is kept when the request does not name one.
+    const prefix = body.prefix ?? (await getPlainSetting(db, 's3_prefix')) ?? DEFAULT_S3_PREFIX;
+    await upsertSetting(db, 's3_prefix', prefix, false);
+    const forcePathStyle = body.forcePathStyle ?? (await getPlainSetting(db, 's3_force_path_style')) === 'true';
+    await upsertSetting(db, 's3_force_path_style', String(forcePathStyle), false);
     if (!shouldKeepExistingAccessKey) {
       const encryptedAccessKeyId = encryptField(body.accessKeyId, fek)!;
       await upsertSetting(db, 's3_access_key_id_encrypted', encryptedAccessKeyId, true);
@@ -439,18 +452,60 @@ export async function settingsRoutes(app: FastifyInstance) {
       return reply.send({ ok: false, message: 'Relay not configured', checkedAt: new Date().toISOString() });
     }
 
+    // Same contract and endpoint the worker uses (services/relay-client.ts).
+    const creds = await getRelayCredentials(db, app.config.fieldEncryptionKey);
+    if (!creds) {
+      return reply.send({ ok: false, message: 'Relay not linked. Link this instance from Relay settings first.', checkedAt: new Date().toISOString() });
+    }
+    const now = new Date();
+    const result = await postHeartbeat(creds, await buildHeartbeatBody(db, creds.connectionId, now));
+    if (result.sent) await upsertSetting(db, 'relay_last_heartbeat_at', now.toISOString(), false);
+    const message = result.sent
+      ? 'Relay reachable; heartbeat accepted'
+      : result.reason === 'network_error' ? 'Relay unreachable'
+        : result.reason === 'http_401' ? 'Relay rejected the API key. Re-link this instance.'
+          : result.reason === 'http_403' ? 'Relay requires an active subscription.'
+            : `Relay returned ${result.reason.replace('http_', '')}`;
+    return reply.send({ ok: result.sent, message, checkedAt: now.toISOString() });
+  });
+
+  // POST /api/settings/relay/escrow-upload — upload a relay_escrow switch's
+  // current packet to Underwing Relay and return its key once for the owner to
+  // escrow in the Relay web app (explicit consent stays in Relay).
+  app.post('/api/settings/relay/escrow-upload', {
+    preHandler: [app.requireAuth, app.requireCsrf],
+  }, async (req, reply) => {
+    const switchId = Number((req.body as { switchId?: unknown } | undefined)?.switchId);
+    if (!Number.isInteger(switchId) || switchId <= 0) {
+      return reply.status(400).send({ error: 'Validation failed' });
+    }
     try {
-      const apiKey = decryptField(relayKeyRow.value, app.config.fieldEncryptionKey);
-      const res = await fetch(`${relayUrl}/api/heartbeat`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ event: 'test' }),
-        signal: AbortSignal.timeout(8000),
+      const result = await uploadPacketForEscrow({
+        db: app.db,
+        fieldEncryptionKey: app.config.fieldEncryptionKey,
+        dataDir: app.config.dataDir,
+        buildPacket: buildEscrowPacket,
+        loadPacketKey,
+        readFile: (path) => readFileSync(path),
+      }, switchId);
+      await writeAuditEvent(app.db, {
+        switchId,
+        eventType: 'relay_packet_uploaded',
+        actorType: 'owner',
+        actorId: String(req.ownerId),
+        metadata: { relayPacketId: result.relayPacketId, version: result.version, duplicate: result.duplicate, keyId: result.keyId },
       });
-      const ok = res.ok;
-      return reply.send({ ok, message: ok ? 'Relay reachable' : `Relay returned ${res.status}`, checkedAt: new Date().toISOString() });
-    } catch {
-      return reply.send({ ok: false, message: 'Relay unreachable', checkedAt: new Date().toISOString() });
+      return reply.header('Cache-Control', 'no-store').send(result);
+    } catch (err) {
+      if (err instanceof RelayUploadError) {
+        if (err.code === 'switch_not_found') return reply.status(404).send({ error: err.code });
+        if (err.code === 'relay_not_linked' || err.code === 'switch_not_relay_escrow') return reply.status(409).send({ error: err.code });
+        if (err.code === 'packet_unavailable') return reply.status(422).send({ error: err.code });
+        if (err.code === 'relay_unreachable') return reply.status(502).send({ error: err.code });
+        return reply.status(502).send({ error: 'relay_rejected', status: err.status, relayError: err.relayError });
+      }
+      if (err instanceof Error && err.name === 'PacketBuildError') return reply.status(422).send({ error: 'packet_build_failed', message: err.message });
+      throw err;
     }
   });
 
@@ -493,8 +548,8 @@ export async function settingsRoutes(app: FastifyInstance) {
             channel: 'email',
             purpose: 'test',
             to: config.user,
-            subject: 'Aegis — Test Notification',
-            body: 'This is a test notification from your Aegis instance.',
+            subject: 'Underwing: Test Notification',
+            body: 'This is a test notification from your Underwing Core instance.',
           });
           ok = true;
         }
@@ -507,7 +562,7 @@ export async function settingsRoutes(app: FastifyInstance) {
             channel: 'telegram',
             purpose: 'test',
             to: config.chatId,
-            body: 'This is a test notification from your Aegis instance.',
+            body: 'This is a test notification from your Underwing Core instance.',
           });
           ok = true;
         }
@@ -555,12 +610,14 @@ export async function settingsRoutes(app: FastifyInstance) {
     if (!parseResult.success) {
       return reply.status(400).send({ error: 'Validation failed', issues: parseResult.error.issues });
     }
-    const { relayUrl, code, instanceId } = parseResult.data;
+    const { code, instanceId } = parseResult.data;
+    // Owners may paste the base URL or the exchange URL; always use the base.
+    const relayUrl = normalizeRelayBaseUrl(parseResult.data.relayUrl);
     const fek = app.config.fieldEncryptionKey;
     const db = app.db;
 
     // Call SaaS exchange endpoint
-    let exchangeResult: { relayEndpoint: string; apiKey: string; connectionId: string };
+    let exchangeResult: { relayBaseUrl?: string; relayEndpoint?: string; apiKey: string; connectionId: string };
     try {
       const res = await fetch(`${relayUrl}/api/relay/link/exchange`, {
         method: 'POST',
@@ -580,13 +637,16 @@ export async function settingsRoutes(app: FastifyInstance) {
         return reply.status(502).send({ error: 'Relay server returned an error' });
       }
 
-      exchangeResult = await res.json() as { relayEndpoint: string; apiKey: string; connectionId: string };
+      exchangeResult = await res.json() as { relayBaseUrl?: string; relayEndpoint?: string; apiKey: string; connectionId: string };
     } catch {
       return reply.status(502).send({ error: 'Could not reach relay server' });
     }
 
     // Store settings: relayUrl plaintext, apiKey encrypted, connectionId plaintext
-    await upsertSetting(db, 'relay_url', exchangeResult.relayEndpoint ?? relayUrl, false);
+    // relayEndpoint from Relay is the heartbeat URL, not a base URL. Prefer the
+    // explicit relayBaseUrl (newer Relay), else derive it, else the owner's input.
+    const baseUrl = normalizeRelayBaseUrl(exchangeResult.relayBaseUrl ?? exchangeResult.relayEndpoint ?? relayUrl);
+    await upsertSetting(db, 'relay_url', baseUrl, false);
     const encryptedApiKey = encryptField(exchangeResult.apiKey, fek)!;
     await upsertSetting(db, 'relay_api_key_encrypted', encryptedApiKey, true);
     await upsertSetting(db, 'relay_connection_id', exchangeResult.connectionId, false);
@@ -600,7 +660,7 @@ export async function settingsRoutes(app: FastifyInstance) {
 
     return reply.send({
       ok: true,
-      relayUrl: exchangeResult.relayEndpoint ?? relayUrl,
+      relayUrl: baseUrl,
       connectionId: exchangeResult.connectionId,
     });
   });
@@ -610,7 +670,7 @@ export async function settingsRoutes(app: FastifyInstance) {
     preHandler: [app.requireAuth, app.requireCsrf],
   }, async (req, reply) => {
     const db = app.db;
-    const keysToRemove = ['relay_url', 'relay_api_key_encrypted', 'relay_connection_id', 'relay_last_heartbeat_at'];
+    const keysToRemove = ['relay_url', 'relay_api_key_encrypted', 'relay_connection_id', 'relay_last_heartbeat_at', 'relay_last_heartbeat_error'];
     for (const key of keysToRemove) {
       await db.delete(appSettings).where(eq(appSettings.key, key));
     }
@@ -650,7 +710,7 @@ export async function settingsRoutes(app: FastifyInstance) {
 // ─── Internal helpers ─────────────────────────────────────────────────────────
 
 async function getSettingRow(
-  db: AegisDb,
+  db: UnderwingDb,
   key: string,
 ): Promise<{ value: string | null; encrypted: boolean } | null> {
   const rows = await db
@@ -661,7 +721,7 @@ async function getSettingRow(
   return rows[0];
 }
 
-async function getPlainSetting(db: AegisDb, key: string): Promise<string | null> {
+async function getPlainSetting(db: UnderwingDb, key: string): Promise<string | null> {
   const row = await getSettingRow(db, key);
   return row?.value ?? null;
 }

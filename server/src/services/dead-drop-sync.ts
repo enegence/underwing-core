@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { AegisDb } from '../db/index.js';
+import type { UnderwingDb } from '../db/index.js';
 import { appSettings, switches, packets } from '../db/schema.js';
 import { decryptField } from './field-encrypt.js';
 import { buildPacket } from './packet-builder.js';
@@ -32,8 +32,9 @@ interface S3Config {
   forcePathStyle?: boolean;
 }
 
-async function loadS3Config(
-  db: AegisDb,
+/** S3 settings as the storage provider needs them, or null when storage is not configured. */
+export async function loadS3Config(
+  db: UnderwingDb,
   fieldEncryptionKey: string,
 ): Promise<S3Config | null> {
   const rows = await db.select().from(appSettings);
@@ -80,7 +81,7 @@ function isStale(
 }
 
 export async function syncPacketForSwitch(
-  db: AegisDb,
+  db: UnderwingDb,
   switchId: number,
   fieldEncryptionKey: string,
   dataDir: string,

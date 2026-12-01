@@ -17,8 +17,9 @@
 import { eq, and, lte } from 'drizzle-orm';
 import { createHash } from 'crypto';
 import { notificationDeliveries } from '../db/schema.js';
-import type { AegisDb } from '../db/index.js';
+import type { UnderwingDb } from '../db/index.js';
 import { checkOrSetIdempotencyKey } from './idempotency-keys.js';
+import { SUPPORT_URL } from '../brand.js';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -165,7 +166,7 @@ export function buildNotificationPayload(input: NotificationPayloadInput): {
   const subject = `Important: ${ownerDisplayName} has designated you as a trusted contact`;
 
   const textBody = [
-    `You have been listed as a contact in ${ownerDisplayName}'s Aegis estate plan.`,
+    `You have been listed as a contact in ${ownerDisplayName}'s Underwing estate plan.`,
     ``,
     `Please visit the following secure link to claim your information:`,
     ``,
@@ -175,14 +176,14 @@ export function buildNotificationPayload(input: NotificationPayloadInput): {
     ``,
     `If you were not expecting this message, you may safely ignore it.`,
     ``,
-    `For support, visit: https://aegisdms.life/support`,
+    `For support, visit: ${SUPPORT_URL}`,
   ].join('\n');
 
   const htmlBody = `
     <div style="font-family: sans-serif; max-width: 500px; margin: 0 auto; padding: 40px 20px;">
       <h2 style="color: #0B1C2C;">You have a pending claim from ${ownerDisplayName}</h2>
       <p style="color: #4A6B8A;">
-        You have been listed as a contact in <strong>${ownerDisplayName}</strong>'s Aegis estate plan.
+        You have been listed as a contact in <strong>${ownerDisplayName}</strong>'s Underwing estate plan.
       </p>
       <p style="color: #4A6B8A;">
         Please visit the following link to claim your information:
@@ -195,7 +196,7 @@ export function buildNotificationPayload(input: NotificationPayloadInput): {
       <p style="color: #8AAAC8; font-size: 12px;">This link expires at ${expiryStr}.</p>
       <p style="color: #8AAAC8; font-size: 12px;">
         If you were not expecting this, you may safely ignore this message.<br>
-        For support: <a href="https://aegisdms.life/support">aegisdms.life/support</a>
+        For support: <a href="${SUPPORT_URL}">${SUPPORT_URL.replace('https://', '')}</a>
       </p>
     </div>
   `;
@@ -256,7 +257,7 @@ export function assertPayloadMinimized(payload: string): void {
  * Create a notification_deliveries row with status=queued.
  */
 export async function createDelivery(
-  db: AegisDb,
+  db: UnderwingDb,
   input: CreateDeliveryInput,
 ): Promise<NotificationDeliveryRecord> {
   const rows = await db
@@ -285,7 +286,7 @@ export async function createDelivery(
  * - On permanent failure or max attempts: 'failed_permanent'
  */
 export async function attemptDelivery(
-  db: AegisDb,
+  db: UnderwingDb,
   deliveryId: string,
   sendFn: () => Promise<SendResult>,
 ): Promise<void> {
@@ -411,7 +412,7 @@ export async function attemptDelivery(
  * Used by the worker to recover and retry failed deliveries.
  */
 export async function findRetryableDeliveries(
-  db: AegisDb,
+  db: UnderwingDb,
   now: Date = new Date(),
 ): Promise<NotificationDeliveryRecord[]> {
   const rows = await db
@@ -431,7 +432,7 @@ export async function findRetryableDeliveries(
  * Find all queued deliveries ready to send.
  */
 export async function findQueuedDeliveries(
-  db: AegisDb,
+  db: UnderwingDb,
 ): Promise<NotificationDeliveryRecord[]> {
   const rows = await db
     .select()

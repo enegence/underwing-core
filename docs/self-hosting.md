@@ -1,4 +1,4 @@
-# Aegis Core — Self-Hosting Guide
+# Underwing Core: Self-Hosting Guide
 
 ## Requirements
 
@@ -16,18 +16,17 @@ Alternatively, run without Docker: Node.js 20+, SQLite.
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/enegence/aegis.git
-cd aegis
+git clone https://github.com/enegence/underwing-core.git
+cd underwing-core
 
 # 2. Run the interactive setup script to generate your .env
 ./setup.sh
 
 # 3. Start the server
 ./start.sh
-
-# 4. Open in your browser
-open http://localhost:8000
 ```
+
+Then open http://localhost:8000 in your browser. `start.sh` prints the address; it uses the next free port if 8000 is taken.
 
 On first visit, the setup wizard guides you through creating an owner account. No config files beyond `.env` are needed.
 
@@ -39,30 +38,32 @@ Key variables:
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `AEGIS_SECRET_KEY` | Yes | Session secret (min 64 chars). Generate with `openssl rand -hex 64`. |
-| `AEGIS_FIELD_ENCRYPTION_KEY` | Yes | Field encryption key (exactly 64 hex chars = 32 bytes). Generate with `openssl rand -hex 32`. |
-| `AEGIS_DB_PATH` | Yes | SQLite database path. Default: `/data/aegis.db` (inside container). |
-| `AEGIS_DATA_DIR` | Yes | Data directory for packet files. Default: `/data`. |
-| `AEGIS_APP_URL` | Yes | Your public-facing URL, used in claim notification links. |
-| `AEGIS_PORT` | No | Port to listen on. Default: `8000`. |
-| `AEGIS_HOST_PORT` | No | Docker host port to publish. Defaults to `AEGIS_PORT`. |
-| `AEGIS_HOST` | No | Bind address. Default: `0.0.0.0`. |
+| `UNDERWING_SECRET_KEY` | Yes | Session secret (min 64 chars). Generate with `openssl rand -hex 64`. |
+| `UNDERWING_FIELD_ENCRYPTION_KEY` | Yes | Field encryption key (exactly 64 hex chars = 32 bytes). Generate with `openssl rand -hex 32`. |
+| `UNDERWING_DB_PATH` | Yes | SQLite database path. Default: `/data/underwing.db` (inside container). |
+| `UNDERWING_DATA_DIR` | Yes | Data directory for packet files. Default: `/data`. |
+| `UNDERWING_APP_URL` | Yes | Your public-facing URL, used in claim notification links. |
+| `UNDERWING_PORT` | No | Port to listen on. Default: `8000`. |
+| `UNDERWING_HOST_PORT` | No | Docker host port to publish. Defaults to `UNDERWING_PORT`. |
+| `UNDERWING_HOST` | No | Bind address. Default: `0.0.0.0`. |
+
+The older `AEGIS_*` names for these settings still work. See [upgrading.md](upgrading.md#upgrading-from-aegis-core).
 
 Notification and storage credentials can be configured during `setup.sh` or later in the Settings UI.
 
 ## Reverse proxy
 
-Aegis is designed to run behind a reverse proxy (Nginx, Caddy, Traefik) for HTTPS termination.
+Underwing Core is designed to run behind a reverse proxy (Nginx, Caddy, Traefik) for HTTPS termination.
 
 **Nginx example:**
 
 ```nginx
 server {
     listen 443 ssl;
-    server_name aegis.yourdomain.com;
+    server_name underwing.yourdomain.com;
 
-    ssl_certificate /etc/letsencrypt/live/aegis.yourdomain.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/aegis.yourdomain.com/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/underwing.yourdomain.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/underwing.yourdomain.com/privkey.pem;
 
     location / {
         proxy_pass http://127.0.0.1:8000;
@@ -77,19 +78,19 @@ server {
 **Caddy example:**
 
 ```caddyfile
-aegis.yourdomain.com {
+underwing.yourdomain.com {
     reverse_proxy localhost:8000
 }
 ```
 
-**Important:** Set `AEGIS_APP_URL=https://aegis.yourdomain.com` in your `.env` so claim notification links are correct.
+**Important:** Set `UNDERWING_APP_URL=https://underwing.yourdomain.com` in your `.env` so claim notification links are correct.
 
 ## Unraid
 
-1. In Community Applications, search for Aegis or create a custom Docker container.
+1. In Community Applications, search for Underwing Core or create a custom Docker container.
 2. Map port `8000` to your preferred host port.
 3. Map a host path to `/data` for persistent storage.
-4. Set environment variables: `AEGIS_SECRET_KEY`, `AEGIS_FIELD_ENCRYPTION_KEY`, `AEGIS_APP_URL`, `NODE_ENV=production`.
+4. Set environment variables: `UNDERWING_SECRET_KEY`, `UNDERWING_FIELD_ENCRYPTION_KEY`, `UNDERWING_APP_URL`, `NODE_ENV=production`.
 5. Start the container and visit the mapped port.
 
 ## TrueNAS Scale / Kubernetes
@@ -98,24 +99,24 @@ Use the Docker Compose file as a reference. Set `restart: unless-stopped` and mo
 
 ## Private access (Tailscale / VPN)
 
-Aegis can be restricted to your Tailscale network for extra security:
+Underwing Core can be restricted to your Tailscale network for extra security:
 
-- Set `AEGIS_HOST=0.0.0.0` and bind Aegis to your Tailscale IP.
-- Or run Aegis on `localhost:8000` and expose only via Tailscale with its built-in reverse proxy.
+- Set `UNDERWING_HOST=0.0.0.0` and bind Underwing Core to your Tailscale IP.
+- Or run Underwing Core on `localhost:8000` and expose only via Tailscale with its built-in reverse proxy.
 
 **Important:** If contacts need to open claim URLs from outside your network, those URLs must be publicly reachable (or contacts must also be on your VPN/Tailscale network).
 
 ## Claim URL accessibility
 
-When a switch triggers, Aegis sends contacts a claim URL like:
+When a switch triggers, Underwing Core sends contacts a claim URL like:
 
 ```
-https://aegis.yourdomain.com/claim/<token>
+https://underwing.yourdomain.com/claim/<token>
 ```
 
-This URL must be reachable by the contact without any login. If Aegis is not publicly accessible, contacts cannot open claims. Plan your network accordingly.
+This URL must be reachable by the contact without any login. If Underwing Core is not publicly accessible, contacts cannot open claims. Plan your network accordingly.
 
-## Updating Aegis
+## Updating Underwing Core
 
 See [upgrading.md](upgrading.md) for step-by-step upgrade instructions.
 

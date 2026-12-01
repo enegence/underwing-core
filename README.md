@@ -1,8 +1,8 @@
-# Aegis Core
+# Underwing Core
 
 Open-source, self-hosted digital legacy switch (AGPL-3.0-only).
 
-Aegis Core lets you organize your estate information, designate trusted contacts, and configure automated release if you become unavailable or incapacitated.
+Underwing Core lets you organize your estate information, designate trusted contacts, and configure automated release if you become unavailable or incapacitated.
 
 ## What it does
 
@@ -11,14 +11,14 @@ Aegis Core lets you organize your estate information, designate trusted contacts
 - Runs a dead man's switch in **trip** (date-based) or **heartbeat** (check-in) mode
 - Notifies contacts with a claim link when a switch triggers
 - Generates encrypted release packets and delivers decryption keys to verified contacts
-- Optionally integrates with [Aegis Relay](https://aegisdms.life) for cloud monitoring, escrow, and managed delivery
+- Can connect to Underwing Relay, a paid service for cloud monitoring, escrow, and managed delivery. Relay is not open yet.
 
 ## What it is NOT
 
-- Not a password manager — estate data is stored encrypted, not zero-knowledge
-- Not a legal executor — Aegis delivers information; legal authority must be established separately
-- Not a guaranteed delivery system — see [Deployment modes](#deployment-modes)
-- Not a service — Aegis Core runs on your own infrastructure
+- Not a password manager: estate data is stored encrypted, not zero-knowledge
+- Not a legal executor: Underwing Core delivers information; legal authority must be established separately
+- Not a guaranteed delivery system: see [Deployment modes](#deployment-modes)
+- Not a service: Underwing Core runs on your own infrastructure
 
 ## Deployment modes
 
@@ -26,36 +26,41 @@ Aegis Core lets you organize your estate information, designate trusted contacts
 |------|---------|---------|-------------|
 | **Vault** | Local disk | This host must be reachable | None |
 | **Packet Mirror** | S3-compatible | Packet copy survives host loss | S3 credentials |
-| **Relay Monitoring** | Local or S3 | This host must still execute | Aegis Relay subscription |
-| **Relay Escrow** | Relay server | Relay executes if host is gone | Aegis Relay subscription |
-| **Hosted** | Aegis cloud | Fully managed | Aegis Hosted subscription |
+| **Relay Monitoring** | Local or S3 | This host must still execute | Underwing Relay subscription (not open yet) |
+| **Relay Escrow** | Relay server | Relay executes if host is gone | Underwing Relay subscription (not open yet) |
+| **Hosted** | Underwing cloud | Fully managed | Underwing Hosted subscription |
 
 Vault Mode is the default. **It does not guarantee automated release if this host goes offline.**
+
+Underwing Relay is not open yet, so plan around Vault or Packet Mirror for now. Underwing Hosted, the fully managed service, is open at [underwing.life](https://underwing.life).
 
 ## Quick start
 
 ### Docker Compose (recommended)
 
 ```bash
-git clone https://github.com/enegence/aegis.git
-cd aegis
+git clone https://github.com/enegence/underwing-core.git
+cd underwing-core
 
 # Generate secrets and write .env interactively
 ./setup.sh
 
 # Start
 ./start.sh
-
-# Open
-open http://localhost:8000
 ```
+
+Then open http://localhost:8000 in your browser. `start.sh` prints the address; it uses the next free port if 8000 is taken.
 
 ### Without Docker
 
 ```bash
-git clone https://github.com/enegence/aegis.git
-cd aegis
-cp .env.example .env   # Edit .env with your secrets
+git clone https://github.com/enegence/underwing-core.git
+cd underwing-core
+cp .env.example .env
+# Edit .env: set the two secrets (see "Configuration reference" below), and change
+# UNDERWING_DB_PATH and UNDERWING_DATA_DIR from /data (the path inside the container)
+# to absolute paths you can write to, for example /home/you/underwing-core/data/underwing.db
+# and /home/you/underwing-core/data
 npm install
 npm run build
 npm run db:migrate
@@ -64,13 +69,13 @@ node server/dist/index.js
 
 ## First-run setup
 
-On first visit, Aegis prompts you to create an owner account. No config files beyond `.env` are required.
+On first visit, Underwing Core prompts you to create an owner account. No config files beyond `.env` are required.
 
 After setup, the Settings page lets you configure:
 
 - Notification providers (SMTP, Telegram)
 - S3-compatible storage for Packet Mirror mode
-- Relay connection (if subscribed)
+- Relay connection (once Relay is open)
 - Two-factor authentication (TOTP)
 
 ## Configuration reference
@@ -79,14 +84,16 @@ See [`.env.example`](.env.example) for all available variables.
 
 | Variable | Required | Default |
 |----------|----------|---------|
-| `AEGIS_SECRET_KEY` | Yes | — |
-| `AEGIS_FIELD_ENCRYPTION_KEY` | Yes | — |
-| `AEGIS_DB_PATH` | Yes | `/data/aegis.db` |
-| `AEGIS_DATA_DIR` | Yes | `/data` |
-| `AEGIS_APP_URL` | Yes | `http://localhost:8000` |
-| `AEGIS_PORT` | No | `8000` |
-| `AEGIS_HOST_PORT` | No | `8000` |
-| `AEGIS_HOST` | No | `0.0.0.0` |
+| `UNDERWING_SECRET_KEY` | Yes | none |
+| `UNDERWING_FIELD_ENCRYPTION_KEY` | Yes | none |
+| `UNDERWING_DB_PATH` | Yes | `/data/underwing.db` |
+| `UNDERWING_DATA_DIR` | Yes | `/data` |
+| `UNDERWING_APP_URL` | Yes | `http://localhost` (`setup.sh` writes `http://localhost:8000` unless you give another address) |
+| `UNDERWING_PORT` | No | `8000` |
+| `UNDERWING_HOST_PORT` | No | `8000` |
+| `UNDERWING_HOST` | No | `0.0.0.0` |
+
+Upgrading from Aegis Core? The old `AEGIS_*` names and `data/aegis.db` keep working. See [docs/upgrading.md](docs/upgrading.md#upgrading-from-aegis-core).
 
 Generate secrets with `./setup.sh` or manually:
 
@@ -100,25 +107,25 @@ openssl rand -hex 32
 
 ## Backup
 
-**Back up `.env` and `data/aegis.db` together.** Either alone is not recoverable.
+**Back up `.env` and `data/underwing.db` together.** Either alone is not recoverable.
 
 ```bash
 # Hot backup while running
 cp .env backup/.env
-sqlite3 data/aegis.db ".backup 'backup/aegis.db'"
+sqlite3 data/underwing.db ".backup 'backup/underwing.db'"
 ```
 
 See [docs/backups.md](docs/backups.md) for full backup, restore, and upgrade procedures.
 
 ## Security model
 
-- All PII stored encrypted at rest using AES-256-GCM (`AEGIS_FIELD_ENCRYPTION_KEY`)
+- All PII stored encrypted at rest using AES-256-GCM (`UNDERWING_FIELD_ENCRYPTION_KEY`)
 - Session cookies are HttpOnly, SameSite=Lax, Secure in production
 - CSRF protection on all state-changing endpoints
 - Password hashed with Argon2id
 - Optional TOTP second factor
 - Audit log of all owner and claim actions
-- **No zero-knowledge model in alpha** — server holds the field encryption key
+- **No zero-knowledge model in alpha.** The server holds the field encryption key.
 
 See [docs/threat-model.md](docs/threat-model.md) and [docs/key-management.md](docs/key-management.md).
 
@@ -132,7 +139,7 @@ See [docs/threat-model.md](docs/threat-model.md) and [docs/key-management.md](do
 | [Packet Mirror](docs/packet-mirror.md) | S3-backed encrypted packet copy |
 | [Release modes](docs/release-modes.md) | Vault, Packet Mirror, Relay, Hosted |
 | [Key management](docs/key-management.md) | Encryption model, release flow |
-| [Threat model](docs/threat-model.md) | What Aegis protects against and doesn't |
+| [Threat model](docs/threat-model.md) | What Underwing Core protects against and doesn't |
 | [Backup and restore](docs/backups.md) | Data protection procedures |
 | [Troubleshooting](docs/troubleshooting.md) | Common issues and fixes |
 | [Upgrading](docs/upgrading.md) | Version upgrade procedure |

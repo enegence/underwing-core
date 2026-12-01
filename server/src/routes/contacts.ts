@@ -4,19 +4,28 @@ import { eq, asc } from 'drizzle-orm';
 import { contacts } from '../db/schema.js';
 import { encryptField, decryptField } from '../services/field-encrypt.js';
 
-const createSchema = z.object({
+// The fields, with no defaults. Defaults belong to creating only: zod 4
+// applies a default even to a field made optional by .partial(), so an update
+// schema derived from the create schema would write the defaults back over
+// the stored values whenever a request leaves a field out.
+const contactFields = z.object({
   fullName: z.string().min(1).max(300),
   relationship: z.string().max(200).nullable().optional(),
   priorityOrder: z.number().int().min(1),
   email: z.string().email(),
   phone: z.string().max(50).nullable().optional(),
   telegramHandle: z.string().max(200).nullable().optional(),
-  preferredChannels: z.array(z.enum(['email', 'sms', 'telegram'])).optional().default(['email']),
-  confirmationWindowHours: z.number().int().min(1).max(720).optional().default(48),
+  preferredChannels: z.array(z.enum(['email', 'sms', 'telegram'])).optional(),
+  confirmationWindowHours: z.number().int().min(1).max(720).optional(),
   backupNotes: z.string().max(5000).nullable().optional(),
 });
 
-const updateSchema = createSchema.partial();
+const createSchema = contactFields.extend({
+  preferredChannels: contactFields.shape.preferredChannels.default(['email']),
+  confirmationWindowHours: contactFields.shape.confirmationWindowHours.default(48),
+});
+
+const updateSchema = contactFields.partial();
 
 const reorderSchema = z.object({
   order: z.array(z.number().int()),

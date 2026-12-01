@@ -1,5 +1,5 @@
 /**
- * Aegis OSS — Export / Restore Service
+ * Underwing Core — Export / Restore Service
  *
  * Creates and decrypts encrypted export bundles. The bundle format is:
  *   {
@@ -22,7 +22,7 @@ import {
   createHash,
   randomBytes,
 } from 'crypto';
-import type { AegisDb } from '../db/index.js';
+import type { UnderwingDb } from '../db/index.js';
 import {
   owner,
   estateItems,
@@ -198,13 +198,13 @@ export async function decryptExportBundle(
     const decrypted = Buffer.concat([decipher.update(encryptedData), decipher.final()]);
     plaintext = decrypted.toString('utf8');
   } catch {
-    throw new Error('Decryption failed — incorrect passphrase or corrupted bundle');
+    throw new Error('Decryption failed: incorrect passphrase or corrupted bundle');
   }
 
   // Verify hash
   const actualHash = createHash('sha256').update(plaintext).digest('hex');
   if (actualHash !== bundle.payloadHash) {
-    throw new Error('Payload hash mismatch — bundle may be corrupted');
+    throw new Error('Payload hash mismatch: bundle may be corrupted');
   }
 
   return JSON.parse(plaintext) as ExportPayload;
@@ -212,7 +212,7 @@ export async function decryptExportBundle(
 
 /** Gather all exportable data from the DB, decrypting fields for re-encryption. */
 export async function gatherExportPayload(
-  db: AegisDb,
+  db: UnderwingDb,
   fieldKey: string,
   includeConfig: boolean,
 ): Promise<ExportPayload> {

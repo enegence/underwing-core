@@ -15,7 +15,7 @@ export const ClaimEventSchema = z.object({
   releaseRunId: z.number().int().positive(),
   eventType: ClaimEventTypeSchema,
   occurredAt: z.string().datetime(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const ClaimPublicSummarySchema = z.object({

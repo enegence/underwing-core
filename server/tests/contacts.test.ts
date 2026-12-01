@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { buildApp } from '../src/index.js';
+import { contacts as contactsTable } from '../src/db/schema.js';
+import { eq } from 'drizzle-orm';
 
 describe('Contact CRUD', () => {
   let app: Awaited<ReturnType<typeof buildApp>>;
@@ -86,5 +88,46 @@ describe('Contact CRUD', () => {
       headers: { cookie: cookies },
     });
     expect(JSON.parse(listRes.payload).length).toBe(2);
+  });
+
+  // An update that names only some fields must leave the others as stored.
+  // The create defaults (email only, 48 hours) are for creating only; they
+  // must never be written back by an update that omits the field.
+  it('keeps preferredChannels and confirmationWindowHours when an update leaves them out', async () => {
+    const createRes = await app.inject({
+      method: 'POST', url: '/api/contacts',
+      headers: { cookie: cookies, 'x-csrf-token': csrfToken },
+      payload: {
+        fullName: 'Ada Okafor', email: 'ada@example.com', priorityOrder: 4,
+        preferredChannels: ['email', 'telegram'], confirmationWindowHours: 96,
+      },
+    });
+    expect(createRes.statusCode).toBe(201);
+    const { id } = JSON.parse(createRes.payload);
+
+    const updateRes = await app.inject({
+      method: 'PUT', url: `/api/contacts/${id}`,
+      headers: { cookie: cookies, 'x-csrf-token': csrfToken },
+      payload: { phone: '+15550100' },
+    });
+    expect(updateRes.statusCode).toBe(200);
+
+    const [row] = await app.db.select().from(contactsTable).where(eq(contactsTable.id, id));
+    expect(JSON.parse(row.preferredChannels)).toEqual(['email', 'telegram']);
+    expect(row.confirmationWindowHours).toBe(96);
+  });
+
+  it('still applies the defaults when a contact is created without them', async () => {
+    const createRes = await app.inject({
+      method: 'POST', url: '/api/contacts',
+      headers: { cookie: cookies, 'x-csrf-token': csrfToken },
+      payload: { fullName: 'Ben Adeyemi', email: 'ben@example.com', priorityOrder: 5 },
+    });
+    expect(createRes.statusCode).toBe(201);
+    const { id } = JSON.parse(createRes.payload);
+
+    const [row] = await app.db.select().from(contactsTable).where(eq(contactsTable.id, id));
+    expect(JSON.parse(row.preferredChannels)).toEqual(['email']);
+    expect(row.confirmationWindowHours).toBe(48);
   });
 });

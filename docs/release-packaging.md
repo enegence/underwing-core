@@ -1,6 +1,6 @@
-# Aegis Core — Release Packaging
+# Underwing Core: Release Packaging
 
-This document describes how to create and publish a versioned release of Aegis Core.
+This document describes how to create and publish a versioned release of Underwing Core.
 
 ---
 
@@ -16,7 +16,7 @@ git push origin v0.1.0-beta
 This triggers the `.github/workflows/release.yml` CI workflow, which:
 
 1. Runs all unit and integration tests
-2. Builds the Docker image tagged `aegis-core:v0.1.0-beta`
+2. Builds the Docker image tagged `underwing-core:v0.1.0-beta`
 3. Creates release artifact files (see below)
 4. Opens a **draft** GitHub Release with those artifacts attached
 
@@ -42,8 +42,8 @@ These files let users reproduce an exact deployment without tracking the latest 
 ### First install
 
 ```bash
-curl -O https://github.com/your-org/aegis/releases/download/v0.1.0-beta/docker-compose-v0.1.0-beta.yml
-curl -O https://github.com/your-org/aegis/releases/download/v0.1.0-beta/.env.example-v0.1.0-beta
+curl -O https://github.com/enegence/underwing-core/releases/download/v0.1.0-beta/docker-compose-v0.1.0-beta.yml
+curl -O https://github.com/enegence/underwing-core/releases/download/v0.1.0-beta/.env.example-v0.1.0-beta
 cp .env.example-v0.1.0-beta .env
 # Edit .env with your secrets
 docker compose -f docker-compose-v0.1.0-beta.yml up -d
@@ -56,7 +56,7 @@ docker compose -f docker-compose-v0.1.0-beta.yml up -d
 docker compose -f docker-compose-<old-version>.yml down
 
 # 2. Pull the new release artifacts
-curl -O https://github.com/your-org/aegis/releases/download/<new-version>/docker-compose-<new-version>.yml
+curl -O https://github.com/enegence/underwing-core/releases/download/<new-version>/docker-compose-<new-version>.yml
 
 # 3. Start the new version
 docker compose -f docker-compose-<new-version>.yml up -d
@@ -81,8 +81,8 @@ docker compose -f docker-compose-<previous-version>.yml up -d
 If the upgrade applied database migrations, you may need to restore from a database backup before rolling back. Always take a backup before upgrading:
 
 ```bash
-# SQLite backup (default Aegis Core storage)
-cp data/aegis.db data/aegis.db.backup-$(date +%Y%m%d)
+# SQLite backup (default Underwing Core storage)
+cp data/underwing.db data/underwing.db.backup-$(date +%Y%m%d)
 ```
 
 ---
@@ -94,7 +94,7 @@ Docker Hub image digests serve as the artifact integrity mechanism in beta. Each
 To verify you are running the expected image:
 
 ```bash
-docker inspect aegis-core:<version> | grep -i digest
+docker inspect underwing-core:<version> | grep -i digest
 ```
 
 GPG signing of release artifacts is not implemented in beta. It will be added before the stable 1.0 release.
@@ -103,7 +103,7 @@ GPG signing of release artifacts is not implemented in beta. It will be added be
 
 ## Version Numbering
 
-Aegis Core follows [Semantic Versioning](https://semver.org/):
+Underwing Core follows [Semantic Versioning](https://semver.org/):
 
 - `v0.x.y-beta` — beta releases (breaking changes possible between minor versions)
 - `v1.x.y` — stable releases (breaking changes only on major version bumps)

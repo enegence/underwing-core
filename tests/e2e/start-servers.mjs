@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 
 const root = process.cwd();
-const tempRoot = mkdtempSync(join(tmpdir(), 'aegis-e2e-'));
+const tempRoot = mkdtempSync(join(tmpdir(), 'underwing-e2e-'));
 const children = new Set();
 let readyServer;
 let shuttingDown = false;
@@ -13,22 +13,22 @@ let shuttingDown = false;
 const commonEnv = {
   ...process.env,
   NODE_ENV: 'test',
-  AEGIS_HOST: '127.0.0.1',
-  AEGIS_WORKER_ENABLED: 'false',
-  AEGIS_SECRET_KEY: 'e2e-secret-key-0123456789abcdef0123456789abcdef0123456789abcdef',
-  AEGIS_FIELD_ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+  UNDERWING_HOST: '127.0.0.1',
+  UNDERWING_WORKER_ENABLED: 'false',
+  UNDERWING_SECRET_KEY: 'e2e-secret-key-0123456789abcdef0123456789abcdef0123456789abcdef',
+  UNDERWING_FIELD_ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
 };
 
-function startAegis(name, port) {
+function startUnderwing(name, port) {
   const dataDir = join(tempRoot, name);
   const child = spawn('node', ['server/dist/index.js'], {
     cwd: root,
     env: {
       ...commonEnv,
-      AEGIS_PORT: String(port),
-      AEGIS_APP_URL: `http://127.0.0.1:${port}`,
-      AEGIS_DB_PATH: join(dataDir, 'aegis.db'),
-      AEGIS_DATA_DIR: dataDir,
+      UNDERWING_PORT: String(port),
+      UNDERWING_APP_URL: `http://127.0.0.1:${port}`,
+      UNDERWING_DB_PATH: join(dataDir, 'underwing.db'),
+      UNDERWING_DATA_DIR: dataDir,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -100,12 +100,12 @@ process.once('SIGINT', () => shutdown(0));
 process.once('SIGTERM', () => shutdown(0));
 
 try {
-  startAegis('fresh', 8200);
-  startAegis('owner', 8201);
+  startUnderwing('fresh', 8200);
+  startUnderwing('owner', 8201);
   await Promise.all([waitForHealth(8200), waitForHealth(8201)]);
   await seedOwner(8201);
   startReadyServer();
-  console.log('Aegis e2e servers ready');
+  console.log('Underwing Core e2e servers ready');
 } catch (err) {
   console.error(err);
   shutdown(1);
