@@ -55,7 +55,11 @@ open http://localhost:8000
 ```bash
 git clone https://github.com/enegence/underwing-core.git
 cd underwing-core
-cp .env.example .env   # Edit .env with your secrets
+cp .env.example .env
+# Edit .env: set the two secrets (see "Configuration reference" below), and change
+# UNDERWING_DB_PATH and UNDERWING_DATA_DIR from /data (the path inside the container)
+# to absolute paths you can write to, for example /home/you/underwing-core/data/underwing.db
+# and /home/you/underwing-core/data
 npm install
 npm run build
 npm run db:migrate
