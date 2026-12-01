@@ -26,7 +26,7 @@ export const RelayPacketEnvelopeSchema = z.object({
   contentHash: z.string().min(1).max(200),
   createdAt: z.string().datetime(),
   expiresAt: z.string().datetime().optional(),
-  metadata: z.record(z.string()).optional(),
+  metadata: z.record(z.string(), z.string()).optional(),
 });
 
 export const RelayPacketUploadSchema = z.object({

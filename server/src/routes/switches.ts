@@ -74,7 +74,7 @@ export async function switchRoutes(app: FastifyInstance) {
       body = CreateSwitchInputSchema.parse(req.body);
     } catch (err) {
       if (err instanceof ZodError) {
-        return reply.status(400).send({ error: 'Validation error', details: err.errors });
+        return reply.status(400).send({ error: 'Validation error', details: err.issues });
       }
       throw err;
     }
@@ -109,7 +109,7 @@ export async function switchRoutes(app: FastifyInstance) {
       body = UpdateSwitchInputSchema.parse(bodyWithoutStatus);
     } catch (err) {
       if (err instanceof ZodError) {
-        return reply.status(400).send({ error: 'Validation error', details: err.errors });
+        return reply.status(400).send({ error: 'Validation error', details: err.issues });
       }
       throw err;
     }

@@ -17,12 +17,12 @@ const exportSchema = z.object({
 });
 
 const previewRestoreSchema = z.object({
-  bundle: z.record(z.unknown()),
+  bundle: z.record(z.string(), z.unknown()),
   passphrase: z.string().min(1),
 });
 
 const restoreSchema = z.object({
-  bundle: z.record(z.unknown()),
+  bundle: z.record(z.string(), z.unknown()),
   passphrase: z.string().min(1),
   confirmed: z.boolean().optional(),
   overwrite: z.boolean().optional().default(false),
