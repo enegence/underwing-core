@@ -17,7 +17,12 @@ describe('AppShell layout regressions', () => {
     expect(appShellSource).toContain('className="app-shell"');
     expect(appShellSource).toContain('className="app-shell__sidebar"');
     expect(appShellSource).toContain('className="app-shell__main"');
-    expect(indexCss).toContain('@media (max-width: 720px)');
+    expect(indexCss).toContain('@media (max-width: 860px)');
     expect(indexCss).toContain('.app-shell__sidebar');
+  });
+
+  it('marks the open section for assistive technology, not by colour alone', () => {
+    expect(appShellSource).toContain("aria-current={active ? 'page' : undefined}");
+    expect(indexCss).toContain('.app-shell__tab[aria-current="page"]');
   });
 });

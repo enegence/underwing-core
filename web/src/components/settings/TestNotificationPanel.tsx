@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { testNotification } from '../../lib/settings';
-import { useTheme } from '../../lib/theme';
-import { createActionButtonStyle, createInputStyle, createLabelStyle, toneTextColor } from '../../lib/themeStyles';
+import { Field } from '../ui';
+import { IconCheck, IconX } from '../icons';
 
 export default function TestNotificationPanel() {
-  const t = useTheme();
-  const selectStyle = createInputStyle(t, { width: 'auto', minWidth: 180 });
-  const labelStyle = createLabelStyle(t);
   const [channel, setChannel] = useState<'email' | 'telegram'>('email');
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -29,24 +26,23 @@ export default function TestNotificationPanel() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-        <div>
-          <label htmlFor="test-notification-channel" style={labelStyle}>Channel</label>
-          <select id="test-notification-channel" value={channel} onChange={e => setChannel(e.target.value as 'email' | 'telegram')} style={selectStyle}>
+      <div className="row bottom">
+        <Field label="Channel" htmlFor="test-notification-channel">
+          <select id="test-notification-channel" className="input" value={channel} onChange={e => setChannel(e.target.value as 'email' | 'telegram')}>
             <option value="email">Email (SMTP)</option>
             <option value="telegram">Telegram</option>
           </select>
-        </div>
+        </Field>
 
-        <button onClick={sendTest} disabled={sending} style={createActionButtonStyle(t, 'outline', sending)}>
+        <button type="button" onClick={sendTest} disabled={sending} className="btn" style={{ minHeight: 46 }}>
           {sending ? 'Sending…' : 'Send test'}
         </button>
       </div>
 
       {result && (
-        <div style={{ marginTop: '10px', fontFamily: "'JetBrains Mono',monospace", fontSize: '0.82rem', color: result.ok ? toneTextColor(t, 'success') : t.danger }}>
-          {result.ok ? '✓' : '✗'} {result.message}
-        </div>
+        <p className={`msg with-icon ${result.ok ? 'ok' : 'err'}`} role="status" style={{ marginTop: 12 }}>
+          {result.ok ? <IconCheck size={16} /> : <IconX size={16} />} {result.message}
+        </p>
       )}
     </div>
   );

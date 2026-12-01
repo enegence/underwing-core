@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { post } from '../../lib/api';
-import { useTheme } from '../../lib/theme';
-import { createActionButtonStyle, createInputStyle, createLabelStyle, toneTextColor } from '../../lib/themeStyles';
+import { Field, Stamp } from '../ui';
 
 interface SecurityData {
   totpEnabled: boolean;
@@ -20,9 +19,6 @@ interface SetupState {
 }
 
 export default function SecuritySettings({ data, onSaved }: Props) {
-  const t = useTheme();
-  const inputStyle = createInputStyle(t);
-  const labelStyle = createLabelStyle(t);
   const [mode, setMode] = useState<TotpMode>('idle');
   const [setup, setSetup] = useState<SetupState | null>(null);
   const [code, setCode] = useState('');
@@ -92,16 +88,16 @@ export default function SecuritySettings({ data, onSaved }: Props) {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <div style={{ padding: '14px 16px', background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: '3px 8px 3px 8px / 8px 3px 8px 3px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: mode !== 'idle' ? '14px' : 0 }}>
+    <div>
+      <section className="sub">
+        <div className="action-row">
           <div>
-            <div style={{ fontFamily: "'Caveat', cursive", fontSize: '1.05rem', fontWeight: 'bold', color: t.ink }}>
-              Two-Factor Authentication
-            </div>
-            <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.78rem', color: data.totpEnabled ? toneTextColor(t, 'success') : toneTextColor(t, 'warning'), marginTop: '2px' }}>
-              {data.totpEnabled ? 'Enabled: TOTP required on login' : 'Not enabled'}
-            </div>
+            <h3 className="h3">Two-Factor Authentication</h3>
+            <p>
+              <Stamp tone={data.totpEnabled ? 'ok' : 'warn'}>
+                {data.totpEnabled ? 'Enabled: TOTP required on login' : 'Not enabled'}
+              </Stamp>
+            </p>
           </div>
           {mode === 'idle' && (
             <button
@@ -110,7 +106,7 @@ export default function SecuritySettings({ data, onSaved }: Props) {
               disabled={loading}
               aria-busy={loading}
               aria-label={data.totpEnabled ? 'Disable two-factor authentication' : 'Enable two-factor authentication'}
-              style={createActionButtonStyle(t, data.totpEnabled ? 'danger' : 'primary', loading)}
+              className={`btn ${data.totpEnabled ? 'danger' : 'primary'}`}
             >
               {loading ? '…' : data.totpEnabled ? 'Disable' : 'Enable'}
             </button>
@@ -118,30 +114,31 @@ export default function SecuritySettings({ data, onSaved }: Props) {
         </div>
 
         {mode === 'setup' && setup && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <p style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.82rem', color: t.muted, margin: 0, lineHeight: 1.5 }}>
+          <div className="form" style={{ marginTop: 16 }}>
+            <p className="text">
               Scan the QR code with your authenticator app, or enter the secret manually.
             </p>
 
-            <div style={{ padding: '10px 14px', background: t.bg, border: `1px solid ${t.border}`, borderRadius: '4px', fontFamily: "'JetBrains Mono',monospace", fontSize: '0.82rem' }}>
-              <div style={{ ...labelStyle, marginBottom: '4px' }}>Manual entry secret</div>
-              <code aria-label="TOTP manual entry secret" style={{ wordBreak: 'break-all', letterSpacing: '0.1em', color: t.ink }}>
-                {setup.secret}
-              </code>
-            </div>
+            <Field label="Manual entry secret">
+              <div className="keybox">
+                <code aria-label="TOTP manual entry secret">
+                  {setup.secret}
+                </code>
+              </div>
+            </Field>
 
-            <div style={{ padding: '10px 14px', background: t.bg, border: `1px solid ${t.border}`, borderRadius: '4px', fontSize: '0.75rem', fontFamily: "'JetBrains Mono',monospace", color: t.muted }}>
-              <div style={{ ...labelStyle, marginBottom: '4px' }}>Or open in app</div>
-              <a href={setup.otpauthUrl} aria-label="Open TOTP configuration in authenticator app" style={{ color: t.accent, wordBreak: 'break-all' }}>
-                {setup.otpauthUrl}
-              </a>
-            </div>
+            <Field label="Or open in app">
+              <div className="keybox">
+                <a href={setup.otpauthUrl} aria-label="Open TOTP configuration in authenticator app">
+                  {setup.otpauthUrl}
+                </a>
+              </div>
+            </Field>
 
-            <div style={{ maxWidth: '200px' }}>
-              <label htmlFor="totp-setup-code" style={labelStyle}>Enter 6-digit code to confirm</label>
+            <Field label="Enter 6-digit code to confirm" htmlFor="totp-setup-code">
               <input
                 id="totp-setup-code"
-                style={{ ...inputStyle, letterSpacing: '0.2em', textAlign: 'center' }}
+                className="input code narrow"
                 type="text"
                 inputMode="numeric"
                 maxLength={6}
@@ -152,19 +149,19 @@ export default function SecuritySettings({ data, onSaved }: Props) {
                 aria-describedby={error ? 'totp-setup-error' : undefined}
                 autoFocus
               />
-            </div>
+            </Field>
 
             {error && (
-              <div id="totp-setup-error" role="alert" aria-live="assertive" style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: t.danger }}>
+              <div id="totp-setup-error" role="alert" aria-live="assertive" className="msg err">
                 {error}
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button type="button" onClick={confirmSetup} disabled={code.length !== 6 || loading} aria-busy={loading} style={createActionButtonStyle(t, 'primary', code.length !== 6 || loading)}>
+            <div className="row">
+              <button type="button" onClick={confirmSetup} disabled={code.length !== 6 || loading} aria-busy={loading} className="btn primary">
                 {loading ? 'Verifying…' : 'Activate TOTP'}
               </button>
-              <button type="button" onClick={cancel} style={createActionButtonStyle(t, 'secondary', false)}>
+              <button type="button" onClick={cancel} className="btn">
                 Cancel
               </button>
             </div>
@@ -172,16 +169,15 @@ export default function SecuritySettings({ data, onSaved }: Props) {
         )}
 
         {mode === 'disable' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <p style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.82rem', color: t.danger, margin: 0 }}>
+          <div className="form" style={{ marginTop: 16 }}>
+            <p className="alert">
               Disabling TOTP removes the second factor from your login. Confirm with your password and current TOTP code.
             </p>
 
-            <div>
-              <label htmlFor="totp-disable-password" style={labelStyle}>Passphrase</label>
+            <Field label="Passphrase" htmlFor="totp-disable-password">
               <input
                 id="totp-disable-password"
-                style={{ ...inputStyle, maxWidth: '300px' }}
+                className="input mid"
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
@@ -189,13 +185,12 @@ export default function SecuritySettings({ data, onSaved }: Props) {
                 aria-required="true"
                 aria-describedby={error ? 'totp-disable-error' : undefined}
               />
-            </div>
+            </Field>
 
-            <div style={{ maxWidth: '200px' }}>
-              <label htmlFor="totp-disable-code" style={labelStyle}>Current TOTP code</label>
+            <Field label="Current TOTP code" htmlFor="totp-disable-code">
               <input
                 id="totp-disable-code"
-                style={{ ...inputStyle, letterSpacing: '0.2em', textAlign: 'center' }}
+                className="input code narrow"
                 type="text"
                 inputMode="numeric"
                 maxLength={6}
@@ -205,19 +200,19 @@ export default function SecuritySettings({ data, onSaved }: Props) {
                 aria-required="true"
                 aria-describedby={error ? 'totp-disable-error' : undefined}
               />
-            </div>
+            </Field>
 
             {error && (
-              <div id="totp-disable-error" role="alert" aria-live="assertive" style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: t.danger }}>
+              <div id="totp-disable-error" role="alert" aria-live="assertive" className="msg err">
                 {error}
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button type="button" onClick={disableTotp} disabled={!password || code.length !== 6 || loading} aria-busy={loading} style={createActionButtonStyle(t, 'danger', !password || code.length !== 6 || loading)}>
+            <div className="row">
+              <button type="button" onClick={disableTotp} disabled={!password || code.length !== 6 || loading} aria-busy={loading} className="btn danger solid">
                 {loading ? 'Disabling…' : 'Disable TOTP'}
               </button>
-              <button type="button" onClick={cancel} style={createActionButtonStyle(t, 'secondary', false)}>
+              <button type="button" onClick={cancel} className="btn">
                 Cancel
               </button>
             </div>
@@ -226,29 +221,25 @@ export default function SecuritySettings({ data, onSaved }: Props) {
 
         <div aria-live="polite" aria-atomic="true">
           {success && mode === 'idle' && (
-            <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: toneTextColor(t, 'success'), marginTop: '8px' }}>{success}</div>
+            <p className="msg ok" style={{ marginTop: 10 }}>{success}</p>
           )}
         </div>
-      </div>
+      </section>
 
-      <div style={{ padding: '14px 16px', background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: '3px 8px 3px 8px / 8px 3px 8px 3px' }}>
-        <div style={{ fontFamily: "'Caveat', cursive", fontSize: '1.05rem', fontWeight: 'bold', color: t.ink, marginBottom: '4px' }}>
-          Active Session
-        </div>
-        <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.78rem', color: t.muted, lineHeight: 1.5 }}>
+      <section className="sub">
+        <h3 className="h3">Active Session</h3>
+        <p className="text">
           Your current session is active. Sessions expire after 30 days of inactivity.
           Logging out will revoke this session immediately.
-        </div>
-      </div>
+        </p>
+      </section>
 
-      <div style={{ padding: '14px 16px', background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: '3px 8px 3px 8px / 8px 3px 8px 3px', opacity: 0.72 }}>
-        <div style={{ fontFamily: "'Caveat', cursive", fontSize: '1.05rem', fontWeight: 'bold', color: t.ink, marginBottom: '4px' }}>
-          Change Passphrase
-        </div>
-        <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.78rem', color: t.muted }}>
+      <section className="sub">
+        <h3 className="h3">Change Passphrase</h3>
+        <p className="text">
           Password change is not yet available in this alpha release. Reinstall with a new passphrase if needed.
-        </div>
-      </div>
+        </p>
+      </section>
     </div>
   );
 }

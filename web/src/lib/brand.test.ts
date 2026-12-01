@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { THEMES } from './theme';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
 import {
-  BRAND_NAME, BRAND_TAGLINE, DEFAULT_RELAY_URL, HOSTED_SITE_HOST, HOSTED_SITE_URL, LOCKUP_ON_DARK, LOCKUP_ON_LIGHT,
-  PACKET_DOWNLOAD_NAME, downloadNameFromHeader, lockupForInk,
+  BIRD, BRAND_NAME, BRAND_TAGLINE, DEFAULT_RELAY_URL, HOSTED_SITE_HOST, HOSTED_SITE_URL, LOCKUP,
+  PACKET_DOWNLOAD_NAME, downloadNameFromHeader,
 } from './brand';
 
 describe('brand', () => {
@@ -11,19 +13,12 @@ describe('brand', () => {
     expect(BRAND_TAGLINE).toBe('Leave word for the people you love.');
   });
 
-  it('uses the light-ground lockup for dark ink themes', () => {
-    expect(lockupForInk(THEMES.blueprint.ink)).toBe(LOCKUP_ON_LIGHT);
-    expect(lockupForInk(THEMES.cream.ink)).toBe(LOCKUP_ON_LIGHT);
-  });
-
-  it('uses the on-dark lockup when the ink is light', () => {
-    expect(lockupForInk(THEMES.midnight.ink)).toBe(LOCKUP_ON_DARK);
-    expect(lockupForInk('#fff')).toBe(LOCKUP_ON_DARK);
-  });
-
-  it('falls back to the light-ground lockup for non-hex colours', () => {
-    expect(lockupForInk('currentColor')).toBe(LOCKUP_ON_LIGHT);
-    expect(lockupForInk('')).toBe(LOCKUP_ON_LIGHT);
+  it('points the logo and the bird at files that ship with the app', () => {
+    const publicDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../public');
+    expect(LOCKUP).toBe('/brand/lockup.svg');
+    expect(BIRD).toBe('/brand/bird.svg');
+    expect(existsSync(resolve(publicDir, `.${LOCKUP}`))).toBe(true);
+    expect(existsSync(resolve(publicDir, `.${BIRD}`))).toBe(true);
   });
 });
 

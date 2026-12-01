@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { PACKET_DOWNLOAD_NAME, downloadNameFromHeader } from '../../lib/brand';
+import { BIRD, PACKET_DOWNLOAD_NAME, downloadNameFromHeader } from '../../lib/brand';
+import { Mark } from '../../components/ui';
+import { IconDownload, IconKey, IconWarn } from '../../components/icons';
 
 interface ClaimSummary {
   claimId: number;
@@ -15,36 +17,45 @@ interface ClaimSummary {
   acknowledgedAt: string | null;
 }
 
-const T = { bg: '#DDE8F4', ink: '#0B1C2C', accent: '#1A6B9A', surface: '#C8D9ED', border: '#8AAAC8' };
+const STEP_NAMES = ['Open claim', 'Verify identity', 'Accept responsibility', 'Access legacy data', 'Acknowledge receipt'];
 
-function Section({ children }: { children: React.ReactNode }) {
+/** The page a contact lands on: the bird and where they are, then one note of paper. */
+function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ maxWidth: 560, margin: '40px auto', padding: '0 16px' }}>
-      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 28, fontFamily: 'monospace' }}>
+    <div className="stage claim">
+      <header className="stage-top">
+        <div className="portal">
+          <img src={BIRD} alt="" width={44} height={40} />
+          <span>Underwing: Trusted Contact Portal</span>
+        </div>
+      </header>
+      <main className="note-sheet">
+        <span className="tape" aria-hidden="true" />
         {children}
-      </div>
+      </main>
     </div>
   );
 }
 
 function Heading({ children }: { children: React.ReactNode }) {
-  return <h2 style={{ margin: '0 0 16px', color: T.accent, fontSize: '1.1rem' }}>{children}</h2>;
+  return <h1 className="title">{children}</h1>;
 }
 
-function Btn({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
+function Btn({ onClick, disabled, children, main }: { onClick: () => void; disabled?: boolean; children: React.ReactNode; main?: boolean }) {
   return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      style={{
-        background: T.accent, color: '#fff', border: 'none', borderRadius: 4,
-        padding: '8px 18px', fontFamily: 'monospace', fontSize: '0.88rem',
-        cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1,
-      }}
-    >
+    <button type="button" onClick={onClick} disabled={disabled} className={main ? 'btn go' : 'btn primary'}>
       {children}
     </button>
   );
+}
+
+/** Which of the five steps the contact is on, counted from one. */
+function currentStep(claim: ClaimSummary): number {
+  if (!claim.openedAt) return 1;
+  if (!claim.verifiedAt) return 2;
+  if (!claim.acceptedAt) return 3;
+  if (!claim.keyViewedAt) return 4;
+  return 5;
 }
 
 async function claimPost(token: string, action: string, body?: object) {
@@ -154,18 +165,18 @@ export default function ClaimPortal() {
   }
 
   if (loading) {
-    return <Section><p style={{ color: T.ink }}>Loading…</p></Section>;
+    return <Frame><p className="text" role="status">Loading…</p></Frame>;
   }
 
   if (error) {
     return (
-      <Section>
+      <Frame>
         <Heading>Claim Not Available</Heading>
-        <p role="alert" style={{ color: '#c0392b' }}>{error}</p>
-        <p style={{ fontSize: '0.82rem', color: '#4A6B8A' }}>
+        <p role="alert" className="alert" style={{ margin: '20px 0 14px' }}>{error}</p>
+        <p className="text">
           This link may be expired, already used, or invalid. If you believe this is an error, contact the person who sent you this link.
         </p>
-      </Section>
+      </Frame>
     );
   }
 
@@ -176,143 +187,145 @@ export default function ClaimPortal() {
 
   if (status === 'acknowledged') {
     return (
-      <Section>
+      <Frame>
         <Heading>Receipt Acknowledged</Heading>
-        <p style={{ color: T.ink }}>You have already acknowledged this claim. Thank you.</p>
-      </Section>
+        <p className="lede">You have already acknowledged this claim. Thank you.</p>
+      </Frame>
     );
   }
 
   if (['escalated', 'failed', 'expired'].includes(status) || expired) {
     return (
-      <Section>
+      <Frame>
         <Heading>Claim No Longer Active</Heading>
-        <p style={{ color: '#c0392b' }}>
+        <p className="alert" style={{ marginTop: 20 }}>
           {expired ? 'This claim has expired.' : `Claim status: ${status}.`}
         </p>
-      </Section>
+      </Frame>
     );
   }
 
+  const stepNow = currentStep(claim);
+
   return (
-    <div style={{ minHeight: '100vh', background: T.bg }}>
-      <div style={{ background: T.surface, borderBottom: `2px solid ${T.border}`, padding: '0 24px', height: 44, display: 'flex', alignItems: 'center' }}>
-        <span style={{ fontFamily: "'Caveat', cursive, sans-serif", fontSize: '1.2rem', fontWeight: 'bold', color: T.ink }}>Underwing: Trusted Contact Portal</span>
-      </div>
+    <Frame>
+      <Heading>Legacy Release: Trusted Contact</Heading>
+      <p className="lede">
+        You have been designated as a trusted contact. Please review and acknowledge your responsibilities below.
+        This link expires: <strong>{new Date(claim.expiresAt).toLocaleString()}</strong>.
+      </p>
 
-      <Section>
-        <Heading>Legacy Release: Trusted Contact</Heading>
-        <p style={{ color: T.ink, fontSize: '0.88rem', marginBottom: 20 }}>
-          You have been designated as a trusted contact. Please review and acknowledge your responsibilities below.
-          This link expires: <strong>{new Date(claim.expiresAt).toLocaleString()}</strong>.
+      {/* aria-live region for async step messages */}
+      <div aria-live="polite" aria-atomic="true" className="sr-only" />
+
+      {!claim.acknowledgedAt && (
+        <div className="pips" aria-hidden="true" style={{ marginTop: 26 }}>
+          {STEP_NAMES.map((name, i) => (
+            <i key={name} className={i + 1 < stepNow ? 'done' : i + 1 === stepNow ? 'now' : undefined} />
+          ))}
+        </div>
+      )}
+
+      {actionMsg && (
+        <p id="claim-action-msg" role="alert" aria-live="assertive" className="alert" style={{ marginTop: 18 }}>
+          {actionMsg}
         </p>
+      )}
 
-        {/* aria-live region for async step messages */}
-        <div aria-live="polite" aria-atomic="true" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)' }} />
+      {/* Step 1: Open */}
+      {!claim.openedAt && (
+        <div className="step-body">
+          <h2 className="h2">Step 1 of 5: Open claim</h2>
+          <Btn main onClick={doOpen}>I understand, open claim</Btn>
+        </div>
+      )}
 
-        {actionMsg && (
-          <p id="claim-action-msg" role="alert" aria-live="assertive" style={{ color: '#c0392b', fontSize: '0.85rem', background: '#fde8e8', padding: '6px 10px', borderRadius: 4, marginBottom: 12 }}>
-            {actionMsg}
-          </p>
-        )}
-
-        {/* Step 1: Open */}
-        {!claim.openedAt && (
-          <div>
-            <p style={{ fontSize: '0.85rem', color: '#4A6B8A' }}>Step 1 of 5: Open claim</p>
-            <Btn onClick={doOpen}>I understand, open claim</Btn>
-          </div>
-        )}
-
-        {/* Step 2: Verify */}
-        {claim.openedAt && !claim.verifiedAt && (
-          <div>
-            <p style={{ fontSize: '0.85rem', color: '#4A6B8A' }}>Step 2 of 5: Verify identity</p>
-            {claim.pinRequired ? (
-              <>
-                <label htmlFor="claim-pin" style={{ display: 'block', fontSize: '0.85rem', color: T.ink, marginBottom: 4 }}>
-                  Verification PIN
-                </label>
-                <input
-                  id="claim-pin"
-                  type="password"
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value)}
-                  placeholder="PIN"
-                  aria-required="true"
-                  aria-describedby={actionMsg ? 'claim-action-msg' : undefined}
-                  style={{ display: 'block', marginBottom: 10, padding: '6px 10px', fontFamily: 'monospace', border: `1px solid ${T.border}`, borderRadius: 4, width: '100%', boxSizing: 'border-box', outline: 'none' }}
-                  onFocus={e => { e.currentTarget.style.outline = '2px solid #1A6B9A'; e.currentTarget.style.outlineOffset = '2px'; }}
-                  onBlur={e => { e.currentTarget.style.outline = 'none'; }}
-                />
-              </>
-            ) : (
-              <p style={{ fontSize: '0.85rem', color: T.ink }}>Click to confirm your identity and proceed.</p>
-            )}
-            <Btn onClick={doVerify}>Verify</Btn>
-          </div>
-        )}
-
-        {/* Step 3: Accept */}
-        {claim.verifiedAt && !claim.acceptedAt && (
-          <div>
-            <p style={{ fontSize: '0.85rem', color: '#4A6B8A' }}>Step 3 of 5: Accept responsibility</p>
-            <p style={{ fontSize: '0.85rem', color: T.ink }}>
-              By accepting, you confirm:
-            </p>
-            <ul style={{ fontSize: '0.82rem', color: T.ink, margin: '8px 0 14px', paddingLeft: 18 }}>
-              <li>You may receive sensitive legacy/estate information.</li>
-              <li>You will handle this information responsibly and securely.</li>
-              <li>You understand this constitutes a legal and ethical responsibility.</li>
-            </ul>
-            <Btn onClick={doAccept}>I accept responsibility</Btn>
-          </div>
-        )}
-
-        {/* Step 4: Download + Key View */}
-        {claim.acceptedAt && !claim.acknowledgedAt && (
-          <div>
-            <p style={{ fontSize: '0.85rem', color: '#4A6B8A' }}>Step 4 of 5: Access legacy data</p>
-            <p style={{ fontSize: '0.85rem', color: T.ink }}>Download the encrypted packet and the decryption key:</p>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
-              <Btn onClick={doDownload}>Download Packet (.underwing.enc)</Btn>
-              <Btn onClick={doViewKey} disabled={!!keyData}>
-                {keyData ? 'Key Retrieved' : 'View Decryption Key'}
-              </Btn>
+      {/* Step 2: Verify */}
+      {claim.openedAt && !claim.verifiedAt && (
+        <div className="step-body">
+          <h2 className="h2">Step 2 of 5: Verify identity</h2>
+          {claim.pinRequired ? (
+            <div className="field">
+              <label htmlFor="claim-pin" className="label">
+                Verification PIN
+              </label>
+              <input
+                id="claim-pin"
+                type="password"
+                className="input mid"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                placeholder="PIN"
+                aria-required="true"
+                aria-describedby={actionMsg ? 'claim-action-msg' : undefined}
+              />
             </div>
-            {keyData && (
-              <div style={{ marginTop: 14, background: '#fff', border: `1px solid ${T.border}`, borderRadius: 4, padding: 12 }}>
-                <p style={{ fontSize: '0.78rem', color: '#c0392b', marginTop: 0 }}>
-                  ⚠ This key is shown once. Copy it immediately and store it securely.
-                </p>
-                <p style={{ fontSize: '0.75rem', color: '#4A6B8A', margin: '4px 0' }}>Algorithm: {keyData.algorithm}</p>
-                <code style={{ display: 'block', wordBreak: 'break-all', fontSize: '0.78rem', color: T.ink }}>
-                  {keyData.keyBase64}
-                </code>
-              </div>
-            )}
-          </div>
-        )}
+          ) : (
+            <p className="text">Click to confirm your identity and proceed.</p>
+          )}
+          <Btn main onClick={doVerify}>Verify</Btn>
+        </div>
+      )}
 
-        {/* Step 5: Acknowledge */}
-        {claim.keyViewedAt && !claim.acknowledgedAt && (
-          <div style={{ marginTop: 20, borderTop: `1px solid ${T.border}`, paddingTop: 16 }}>
-            <p style={{ fontSize: '0.85rem', color: '#4A6B8A' }}>Step 5 of 5: Acknowledge receipt</p>
-            <p style={{ fontSize: '0.82rem', color: T.ink }}>
-              Once you have downloaded and secured the data, acknowledge receipt to complete the process.
-            </p>
-            <Btn onClick={doAcknowledge}>Acknowledge receipt</Btn>
-          </div>
-        )}
+      {/* Step 3: Accept */}
+      {claim.verifiedAt && !claim.acceptedAt && (
+        <div className="step-body">
+          <h2 className="h2">Step 3 of 5: Accept responsibility</h2>
+          <p className="text">
+            By accepting, you confirm:
+          </p>
+          <ul className="said">
+            <li>You may receive sensitive legacy/estate information.</li>
+            <li>You will handle this information responsibly and securely.</li>
+            <li>You understand this constitutes a legal and ethical responsibility.</li>
+          </ul>
+          <Btn main onClick={doAccept}>I accept responsibility</Btn>
+        </div>
+      )}
 
-        {/* Completed */}
-        {claim.acknowledgedAt && (
-          <div>
-            <p style={{ color: '#27ae60', fontWeight: 'bold' }}>✓ Receipt acknowledged</p>
-            <p style={{ fontSize: '0.82rem', color: T.ink }}>Thank you. The release process is now complete.</p>
+      {/* Step 4: Download + Key View */}
+      {claim.acceptedAt && !claim.acknowledgedAt && (
+        <div className="step-body">
+          <h2 className="h2">Step 4 of 5: Access legacy data</h2>
+          <p className="text">Download the encrypted packet and the decryption key:</p>
+          <div className="row">
+            <Btn onClick={doDownload}><IconDownload size={18} /> Download Packet (.underwing.enc)</Btn>
+            <Btn onClick={doViewKey} disabled={!!keyData}>
+              <IconKey size={18} /> {keyData ? 'Key Retrieved' : 'View Decryption Key'}
+            </Btn>
           </div>
-        )}
-      </Section>
-    </div>
+          {keyData && (
+            <div className="keybox">
+              <p className="bad-text with-icon" style={{ marginBottom: 8 }}>
+                <IconWarn size={18} /> This key is shown once. Copy it immediately and store it securely.
+              </p>
+              <p className="small" style={{ marginBottom: 6 }}>Algorithm: {keyData.algorithm}</p>
+              <code>
+                {keyData.keyBase64}
+              </code>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Step 5: Acknowledge */}
+      {claim.keyViewedAt && !claim.acknowledgedAt && (
+        <div className="step-body">
+          <h2 className="h2">Step 5 of 5: Acknowledge receipt</h2>
+          <p className="text">
+            Once you have downloaded and secured the data, acknowledge receipt to complete the process.
+          </p>
+          <Btn main onClick={doAcknowledge}>Acknowledge receipt</Btn>
+        </div>
+      )}
+
+      {/* Completed */}
+      {claim.acknowledgedAt && (
+        <div className="step-body">
+          <p className="done-line"><Mark state="ok" /> Receipt acknowledged</p>
+          <p className="text">Thank you. The release process is now complete.</p>
+        </div>
+      )}
+    </Frame>
   );
 }

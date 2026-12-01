@@ -1,15 +1,8 @@
 import { useState } from 'react';
 import { apiFetch } from '../lib/api';
-import { useTheme } from '../lib/theme';
 import { UnderwingLockup } from '../components/brand';
 import TrustBadges from '../components/brand/TrustBadges';
-import { InkButton } from '../components/ui';
-
-const T = {
-  bg: '#DDE8F4', ink: '#0B1C2C', accent: '#1A6B9A',
-  surface: '#C8D9ED', border: '#8AAAC8', muted: '#4A6B8A',
-  warn: '#7a3c00',
-};
+import { IconArrowLeft, IconArrowRight } from '../components/icons';
 
 const DEPLOYMENT_MODES = [
   {
@@ -58,7 +51,7 @@ interface SetupProps {
 
 function FieldError({ id, msg }: { id?: string; msg: string }) {
   return msg ? (
-    <p id={id} role="alert" aria-live="assertive" style={{ color: '#c0392b', fontSize: '0.78rem', margin: '4px 0 0' }}>
+    <p id={id} role="alert" aria-live="assertive" className="msg err">
       {msg}
     </p>
   ) : null;
@@ -66,71 +59,49 @@ function FieldError({ id, msg }: { id?: string; msg: string }) {
 
 function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
   return (
-    <label htmlFor={htmlFor} style={{ fontSize: '0.82rem', color: T.muted, display: 'block', marginBottom: 4 }}>
+    <label htmlFor={htmlFor} className="label">
       {children}
     </label>
   );
 }
 
-function Input({ id, value, onChange, type = 'text', placeholder, required, describedBy }: {
+function Input({ id, value, onChange, type = 'text', placeholder, required, describedBy, autoComplete }: {
   id: string; value: string; onChange: (v: string) => void; type?: string; placeholder?: string;
-  required?: boolean; describedBy?: string;
+  required?: boolean; describedBy?: string; autoComplete?: string;
 }) {
-  const [focused, setFocused] = useState(false);
   return (
     <input
       id={id}
       type={type}
+      className="input"
       value={value}
       onChange={e => onChange(e.target.value)}
       placeholder={placeholder}
+      autoComplete={autoComplete}
       aria-required={required ? 'true' : undefined}
       aria-describedby={describedBy}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={{
-        width: '100%', boxSizing: 'border-box', padding: '8px 10px',
-        fontFamily: 'monospace', fontSize: '0.85rem',
-        border: `1.5px solid ${T.border}`, borderRadius: 4,
-        background: '#fff', color: T.ink,
-        outline: focused ? '2px solid #1A6B9A' : 'none',
-        outlineOffset: focused ? '2px' : undefined,
-      }}
+      aria-invalid={describedBy ? 'true' : undefined}
     />
   );
 }
 
-function Btn({ onClick, disabled, children, secondary, type, 'aria-busy': ariaBusy }: {
-  onClick?: () => void; disabled?: boolean; children: React.ReactNode; secondary?: boolean;
-  type?: 'button' | 'submit'; 'aria-busy'?: boolean;
-}) {
-  const [focused, setFocused] = useState(false);
+function Back({ onClick }: { onClick: () => void }) {
   return (
-    <button
-      type={type ?? 'button'}
-      onClick={onClick}
-      disabled={disabled}
-      aria-busy={ariaBusy}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={{
-        padding: '9px 20px', fontFamily: 'monospace', fontSize: '0.85rem',
-        background: secondary ? 'transparent' : (disabled ? '#8AAAC8' : T.accent),
-        color: secondary ? T.muted : '#fff',
-        border: secondary ? `1px solid ${T.border}` : 'none',
-        borderRadius: 4, cursor: disabled ? 'not-allowed' : 'pointer',
-        marginRight: 8,
-        outline: focused ? '2px solid #1A6B9A' : 'none',
-        outlineOffset: focused ? '2px' : undefined,
-      }}
-    >
-      {children}
+    <button type="button" className="btn quiet" onClick={onClick}>
+      <IconArrowLeft size={16} className="arr back" /> Back
+    </button>
+  );
+}
+
+function Next({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="btn primary" onClick={onClick}>
+      Next <IconArrowRight size={16} className="arr" />
     </button>
   );
 }
 
 export default function Setup({ onSetupComplete }: SetupProps) {
-  const t = useTheme();
   const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -217,68 +188,50 @@ export default function Setup({ onSetupComplete }: SetupProps) {
   const steps = ['Welcome', 'Profile', 'Security', 'Deployment', 'Acknowledge', 'Review'];
 
   return (
-    <div style={{ minHeight: '100vh', background: T.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-      <div style={{ width: '100%', maxWidth: 520, background: T.surface, border: `2px solid ${T.border}`, borderRadius: '4px 12px 4px 12px / 12px 4px 12px 4px', padding: 32 }}>
+    <div className="stage">
+      {/* aria-live region for async status */}
+      <div aria-live="polite" aria-atomic="true" className="sr-only">
+        {submitting ? 'Creating your account…' : ''}
+      </div>
 
-        {/* aria-live region for async status */}
-        <div aria-live="polite" aria-atomic="true" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)' }}>
-          {submitting ? 'Creating your account…' : ''}
-        </div>
-
-        {/* Header */}
-        <div style={{ marginBottom: 24 }}>
-          <div style={{ marginBottom: 10 }}>
-            <UnderwingLockup size="sm" color={T.ink} />
-          </div>
-          <div style={{ fontFamily: "'Caveat', cursive, sans-serif", fontSize: '1.8rem', fontWeight: 'bold', color: T.ink, marginBottom: 4 }}>
-            Underwing Core Setup
-          </div>
-          <div role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={steps.length} aria-label={`Step ${step + 1} of ${steps.length}: ${steps[step]}`} style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+      <header className="stage-top">
+        <UnderwingLockup width={178} />
+        <div className="setup-prog">
+          <h1 className="h3">Underwing Core Setup</h1>
+          <div role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={steps.length} aria-label={`Step ${step + 1} of ${steps.length}: ${steps[step]}`} className="pips">
             {steps.map((s, i) => (
-              <div key={s} aria-hidden="true" style={{
-                height: 4, flex: 1, borderRadius: 2,
-                background: i <= step ? T.accent : T.border,
-                transition: 'background 0.2s',
-              }} />
+              <i key={s} aria-hidden="true" className={i < step ? 'done' : i === step ? 'now' : undefined} />
             ))}
           </div>
-          <p aria-hidden="true" style={{ fontSize: '0.78rem', color: T.muted, marginTop: 6 }}>
+          <p aria-hidden="true" className="step-line">
             Step {step + 1} of {steps.length}: {steps[step]}
           </p>
         </div>
+      </header>
 
-        {/* ── Step 0: Welcome (branded hero) ──────────────────────────────── */}
+      <main className="note-sheet wide">
+        <span className="tape" aria-hidden="true" />
+
+        {/* ── Step 0: Welcome ─────────────────────────────────────────────── */}
         {step === 0 && (
-          <div style={{ position: 'relative', textAlign: 'center' }}>
-            <svg style={{ position: 'absolute', top: -8, left: -8, opacity: 0.15 }} width="56" height="56" viewBox="0 0 80 80" fill="none">
-              <path d="M4 76 L4 4 L76 4" stroke={t.ink} strokeWidth="2.5" strokeLinecap="round" fill="none" />
-              <circle cx="4" cy="4" r="4" fill={t.ink} />
-            </svg>
-            <svg style={{ position: 'absolute', bottom: -8, right: -8, opacity: 0.15, transform: 'rotate(180deg)' }} width="56" height="56" viewBox="0 0 80 80" fill="none">
-              <path d="M4 76 L4 4 L76 4" stroke={t.ink} strokeWidth="2.5" strokeLinecap="round" fill="none" />
-              <circle cx="4" cy="4" r="4" fill={t.ink} />
-            </svg>
-
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
-              <UnderwingLockup size="lg" color={t.ink} />
+          <div className="stack loose">
+            <div>
+              <h2 className="title big">
+                What happens <span className="hl">after you&apos;re gone?</span>
+              </h2>
+              <p className="lede" style={{ marginTop: 16 }}>
+                Underwing Core is a privacy-first digital legacy release system.<br />
+                Your estate info, delivered to trusted people, automatically.<br />
+                If you don&apos;t check in, it knows.
+              </p>
             </div>
-            <h2 style={{ fontFamily: "'Caveat',cursive", fontSize: '2rem', fontWeight: 700, color: t.ink, margin: '0 0 10px' }}>
-              What happens after you're gone?
-            </h2>
-            <p style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.82rem', color: t.muted, lineHeight: 1.8, maxWidth: 420, margin: '0 auto 20px' }}>
-              Underwing Core is a privacy-first digital legacy release system.<br />
-              Your estate info, delivered to trusted people, automatically.<br />
-              If you don't check in, it knows.
-            </p>
 
-            <div style={{ marginBottom: 20 }}>
-              <TrustBadges />
-            </div>
+            <TrustBadges />
 
             {/* Retained legal disclaimer */}
-            <div style={{ background: t.bg, border: `1.5px dashed ${t.border}`, borderRadius: '3px 10px 3px 10px / 10px 3px 10px 3px', padding: 14, margin: '0 0 20px', fontFamily: "'JetBrains Mono',monospace", fontSize: '0.78rem', color: t.muted, lineHeight: 1.6, textAlign: 'left' }}>
-              <strong style={{ color: t.ink }}>Underwing Core is not:</strong>
-              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+            <div className="tray">
+              <strong>Underwing Core is not:</strong>
+              <ul>
                 <li>A will or legal document</li>
                 <li>A password manager</li>
                 <li>A guarantee of delivery under all conditions</li>
@@ -286,68 +239,82 @@ export default function Setup({ onSetupComplete }: SetupProps) {
               </ul>
             </div>
 
-            <InkButton size="lg" onClick={nextStep}>Set Up Your Switch →</InkButton>
+            <div>
+              <button type="button" className="btn go" onClick={nextStep}>
+                Set Up Your Switch <IconArrowRight size={20} className="arr" />
+              </button>
+            </div>
           </div>
         )}
 
         {/* ── Step 1: Profile ─────────────────────────────────────────────── */}
         {step === 1 && (
           <div>
-            <h2 style={{ fontSize: '1.1rem', color: T.ink, marginTop: 0 }}>Owner Profile</h2>
-            <div style={{ marginBottom: 14 }}>
-              <Label htmlFor="setup-displayName">Display name *</Label>
-              <Input id="setup-displayName" value={data.displayName} onChange={v => set('displayName', v)} placeholder="Your name" required describedBy={fieldErrors.displayName ? 'err-displayName' : undefined} />
-              <FieldError id="err-displayName" msg={fieldErrors.displayName ?? ''} />
+            <h2 className="title">Owner Profile</h2>
+            <div className="form" style={{ marginTop: 22 }}>
+              <div className="field">
+                <Label htmlFor="setup-displayName">Display name *</Label>
+                <Input id="setup-displayName" value={data.displayName} onChange={v => set('displayName', v)} placeholder="Your name" autoComplete="name" required describedBy={fieldErrors.displayName ? 'err-displayName' : undefined} />
+                <FieldError id="err-displayName" msg={fieldErrors.displayName ?? ''} />
+              </div>
+              <div className="field">
+                <Label htmlFor="setup-email">Email *</Label>
+                <Input id="setup-email" value={data.email} onChange={v => set('email', v)} type="email" placeholder="you@example.com" autoComplete="email" required describedBy={fieldErrors.email ? 'err-email' : undefined} />
+                <FieldError id="err-email" msg={fieldErrors.email ?? ''} />
+              </div>
+              <div className="field">
+                <Label htmlFor="setup-phone">Phone (optional)</Label>
+                <Input id="setup-phone" value={data.phone} onChange={v => set('phone', v)} type="tel" placeholder="+1 555 000 0000" autoComplete="tel" />
+              </div>
+              <div className="field">
+                <Label htmlFor="setup-timezone">Timezone</Label>
+                <Input id="setup-timezone" value={data.timezone} onChange={v => set('timezone', v)} placeholder="UTC" />
+              </div>
             </div>
-            <div style={{ marginBottom: 14 }}>
-              <Label htmlFor="setup-email">Email *</Label>
-              <Input id="setup-email" value={data.email} onChange={v => set('email', v)} type="email" placeholder="you@example.com" required describedBy={fieldErrors.email ? 'err-email' : undefined} />
-              <FieldError id="err-email" msg={fieldErrors.email ?? ''} />
+            <div className="actions">
+              <Back onClick={() => setStep(s => s - 1)} />
+              <span className="sp" />
+              <Next onClick={nextStep} />
             </div>
-            <div style={{ marginBottom: 14 }}>
-              <Label htmlFor="setup-phone">Phone (optional)</Label>
-              <Input id="setup-phone" value={data.phone} onChange={v => set('phone', v)} type="tel" placeholder="+1 555 000 0000" />
-            </div>
-            <div style={{ marginBottom: 20 }}>
-              <Label htmlFor="setup-timezone">Timezone</Label>
-              <Input id="setup-timezone" value={data.timezone} onChange={v => set('timezone', v)} placeholder="UTC" />
-            </div>
-            <Btn secondary onClick={() => setStep(s => s - 1)}>← Back</Btn>
-            <Btn onClick={nextStep}>Next →</Btn>
           </div>
         )}
 
         {/* ── Step 2: Security ────────────────────────────────────────────── */}
         {step === 2 && (
           <div>
-            <h2 style={{ fontSize: '1.1rem', color: T.ink, marginTop: 0 }}>Security</h2>
-            <p style={{ fontSize: '0.82rem', color: T.muted, marginTop: 0 }}>
-              Choose a strong password. Underwing Core does not have password recovery. If you lose it, you'll need
+            <h2 className="title">Security</h2>
+            <p className="lede" style={{ marginTop: 12 }}>
+              Choose a strong password. Underwing Core does not have password recovery. If you lose it, you&apos;ll need
               to reset the database. We recommend a passphrase of 4+ random words.
             </p>
-            <div style={{ marginBottom: 14 }}>
-              <Label htmlFor="setup-password">Password (min 12 characters) *</Label>
-              <Input id="setup-password" value={data.password} onChange={v => set('password', v)} type="password" placeholder="••••••••••••" required describedBy={fieldErrors.password ? 'err-password' : undefined} />
-              <FieldError id="err-password" msg={fieldErrors.password ?? ''} />
+            <div className="form" style={{ marginTop: 22 }}>
+              <div className="field">
+                <Label htmlFor="setup-password">Password (min 12 characters) *</Label>
+                <Input id="setup-password" value={data.password} onChange={v => set('password', v)} type="password" placeholder="••••••••••••" autoComplete="new-password" required describedBy={fieldErrors.password ? 'err-password' : undefined} />
+                <FieldError id="err-password" msg={fieldErrors.password ?? ''} />
+              </div>
+              <div className="field">
+                <Label htmlFor="setup-confirmPassword">Confirm password *</Label>
+                <Input id="setup-confirmPassword" value={data.confirmPassword} onChange={v => set('confirmPassword', v)} type="password" placeholder="••••••••••••" autoComplete="new-password" required describedBy={fieldErrors.confirmPassword ? 'err-confirmPassword' : undefined} />
+                <FieldError id="err-confirmPassword" msg={fieldErrors.confirmPassword ?? ''} />
+              </div>
             </div>
-            <div style={{ marginBottom: 20 }}>
-              <Label htmlFor="setup-confirmPassword">Confirm password *</Label>
-              <Input id="setup-confirmPassword" value={data.confirmPassword} onChange={v => set('confirmPassword', v)} type="password" placeholder="••••••••••••" required describedBy={fieldErrors.confirmPassword ? 'err-confirmPassword' : undefined} />
-              <FieldError id="err-confirmPassword" msg={fieldErrors.confirmPassword ?? ''} />
+            <div className="actions">
+              <Back onClick={() => setStep(s => s - 1)} />
+              <span className="sp" />
+              <Next onClick={nextStep} />
             </div>
-            <Btn secondary onClick={() => setStep(s => s - 1)}>← Back</Btn>
-            <Btn onClick={nextStep}>Next →</Btn>
           </div>
         )}
 
         {/* ── Step 3: Deployment mode ─────────────────────────────────────── */}
         {step === 3 && (
           <div>
-            <h2 style={{ fontSize: '1.1rem', color: T.ink, marginTop: 0 }}>Deployment Mode</h2>
-            <p style={{ fontSize: '0.82rem', color: T.muted, marginTop: 0 }}>
+            <h2 className="title">Deployment Mode</h2>
+            <p className="lede" style={{ margin: '12px 0 22px' }}>
               Choose how Underwing Core releases your information. You can change this later in Settings.
             </p>
-            <div role="radiogroup" aria-label="Deployment mode" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div role="radiogroup" aria-label="Deployment mode" className="tiles one">
               {DEPLOYMENT_MODES.map(mode => {
                 const selected = data.deploymentMode === mode.id;
                 return (
@@ -356,26 +323,20 @@ export default function Setup({ onSetupComplete }: SetupProps) {
                     role="radio"
                     aria-checked={selected}
                     tabIndex={selected ? 0 : -1}
+                    className="tile"
                     onClick={() => set('deploymentMode', mode.id)}
                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set('deploymentMode', mode.id); } }}
-                    style={{
-                      padding: '12px 14px', borderRadius: 4, cursor: 'pointer',
-                      border: `2px solid ${selected ? T.accent : T.border}`,
-                      background: selected ? '#e8f0f8' : '#fff',
-                      outline: 'none',
-                    }}
-                    onFocus={e => { e.currentTarget.style.outline = '2px solid #1A6B9A'; e.currentTarget.style.outlineOffset = '2px'; }}
-                    onBlur={e => { e.currentTarget.style.outline = 'none'; }}
                   >
-                    <div style={{ fontSize: '0.88rem', fontWeight: 600, color: T.ink }}>{mode.label}</div>
-                    <div style={{ fontSize: '0.8rem', color: T.muted, marginTop: 4 }}>{mode.description}</div>
+                    <div className="tile-name">{mode.label}</div>
+                    <div className="tile-text">{mode.description}</div>
                   </div>
                 );
               })}
             </div>
-            <div style={{ marginTop: 20 }}>
-              <Btn secondary onClick={() => setStep(s => s - 1)}>← Back</Btn>
-              <Btn onClick={nextStep}>Next →</Btn>
+            <div className="actions">
+              <Back onClick={() => setStep(s => s - 1)} />
+              <span className="sp" />
+              <Next onClick={nextStep} />
             </div>
           </div>
         )}
@@ -383,81 +344,89 @@ export default function Setup({ onSetupComplete }: SetupProps) {
         {/* ── Step 4: Acknowledgements ─────────────────────────────────────── */}
         {step === 4 && (
           <div>
-            <h2 style={{ fontSize: '1.1rem', color: T.ink, marginTop: 0 }}>Acknowledgements</h2>
+            <h2 className="title">Acknowledgements</h2>
 
-            <div style={{ background: '#fff3cd', border: '1px solid #f0c040', borderRadius: 4, padding: 14, marginBottom: 16, fontSize: '0.82rem', color: T.warn }}>
-              <strong>Selected: {selectedMode.label}</strong>
-              <p style={{ margin: '6px 0 0' }}>{selectedMode.limitation}</p>
+            <div className="alert sun" style={{ margin: '22px 0 20px' }}>
+              <div>
+                <strong>Selected: {selectedMode.label}</strong>
+                <p style={{ marginTop: 4 }}>{selectedMode.limitation}</p>
+              </div>
             </div>
 
-            <label htmlFor="ack-general" style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 4, cursor: 'pointer' }}>
-              <input
-                id="ack-general"
-                type="checkbox"
-                checked={data.acknowledgedGeneral}
-                onChange={e => set('acknowledgedGeneral', e.target.checked)}
-                aria-required="true"
-                aria-describedby={fieldErrors.acknowledgedGeneral ? 'err-ack-general' : undefined}
-                style={{ marginTop: 2, flexShrink: 0 }}
-              />
-              <span style={{ fontSize: '0.82rem', color: T.ink, lineHeight: 1.5 }}>
-                I understand Underwing Core is not a will, legal service, password manager, or guarantee of delivery.
-                Release reliability depends on the deployment mode and configured services.
-              </span>
-            </label>
-            <FieldError id="err-ack-general" msg={fieldErrors.acknowledgedGeneral ?? ''} />
+            <div className="stack">
+              <div className="stack tight">
+                <label htmlFor="ack-general" className="check">
+                  <input
+                    id="ack-general"
+                    type="checkbox"
+                    checked={data.acknowledgedGeneral}
+                    onChange={e => set('acknowledgedGeneral', e.target.checked)}
+                    aria-required="true"
+                    aria-describedby={fieldErrors.acknowledgedGeneral ? 'err-ack-general' : undefined}
+                  />
+                  <span>
+                    I understand Underwing Core is not a will, legal service, password manager, or guarantee of delivery.
+                    Release reliability depends on the deployment mode and configured services.
+                  </span>
+                </label>
+                <FieldError id="err-ack-general" msg={fieldErrors.acknowledgedGeneral ?? ''} />
+              </div>
 
-            <div style={{ marginBottom: 20 }}>
-              <label htmlFor="ack-mode" style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 4, cursor: 'pointer' }}>
-                <input
-                  id="ack-mode"
-                  type="checkbox"
-                  checked={data.acknowledgedMode}
-                  onChange={e => set('acknowledgedMode', e.target.checked)}
-                  aria-required="true"
-                  aria-describedby={fieldErrors.acknowledgedMode ? 'err-ack-mode' : undefined}
-                  style={{ marginTop: 2, flexShrink: 0 }}
-                />
-                <span style={{ fontSize: '0.82rem', color: T.ink, lineHeight: 1.5 }}>
-                  I understand the limitations of {selectedMode.label} described above.
-                </span>
-              </label>
-              <FieldError id="err-ack-mode" msg={fieldErrors.acknowledgedMode ?? ''} />
+              <div className="stack tight">
+                <label htmlFor="ack-mode" className="check">
+                  <input
+                    id="ack-mode"
+                    type="checkbox"
+                    checked={data.acknowledgedMode}
+                    onChange={e => set('acknowledgedMode', e.target.checked)}
+                    aria-required="true"
+                    aria-describedby={fieldErrors.acknowledgedMode ? 'err-ack-mode' : undefined}
+                  />
+                  <span>
+                    I understand the limitations of {selectedMode.label} described above.
+                  </span>
+                </label>
+                <FieldError id="err-ack-mode" msg={fieldErrors.acknowledgedMode ?? ''} />
+              </div>
             </div>
 
-            <Btn secondary onClick={() => setStep(s => s - 1)}>← Back</Btn>
-            <Btn onClick={nextStep}>Next →</Btn>
+            <div className="actions">
+              <Back onClick={() => setStep(s => s - 1)} />
+              <span className="sp" />
+              <Next onClick={nextStep} />
+            </div>
           </div>
         )}
 
         {/* ── Step 5: Review + Submit ──────────────────────────────────────── */}
         {step === 5 && (
           <div>
-            <h2 style={{ fontSize: '1.1rem', color: T.ink, marginTop: 0 }}>Review & Create Account</h2>
-            <div style={{ background: '#fff', border: `1px solid ${T.border}`, borderRadius: 4, padding: 14, fontSize: '0.82rem', color: T.ink, marginBottom: 20 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '6px 0', lineHeight: 1.6 }}>
-                <span style={{ color: T.muted }}>Name</span><span>{data.displayName}</span>
-                <span style={{ color: T.muted }}>Email</span><span>{data.email}</span>
-                {data.phone && <><span style={{ color: T.muted }}>Phone</span><span>{data.phone}</span></>}
-                <span style={{ color: T.muted }}>Timezone</span><span>{data.timezone}</span>
-                <span style={{ color: T.muted }}>Password</span><span>{'•'.repeat(Math.min(data.password.length, 12))}</span>
-                <span style={{ color: T.muted }}>Mode</span><span>{selectedMode.label}</span>
-              </div>
-            </div>
+            <h2 className="title">Review &amp; Create Account</h2>
+            <dl className="kv" style={{ margin: '22px 0', paddingBottom: 22, borderBottom: '1px solid var(--line-2)' }}>
+              <dt>Name</dt><dd>{data.displayName}</dd>
+              <dt>Email</dt><dd>{data.email}</dd>
+              {data.phone && <><dt>Phone</dt><dd>{data.phone}</dd></>}
+              <dt>Timezone</dt><dd>{data.timezone}</dd>
+              <dt>Password</dt><dd>{'•'.repeat(Math.min(data.password.length, 12))}</dd>
+              <dt>Mode</dt><dd>{selectedMode.label}</dd>
+            </dl>
 
             {error && (
-              <div role="alert" aria-live="assertive" style={{ background: '#fde', border: '1px solid #c0392b', borderRadius: 4, padding: 10, marginBottom: 14, fontSize: '0.82rem', color: '#c0392b' }}>
+              <div role="alert" aria-live="assertive" className="alert">
                 {error}
               </div>
             )}
 
-            <Btn secondary onClick={() => setStep(s => s - 1)}>← Back</Btn>
-            <Btn onClick={submit} disabled={submitting} aria-busy={submitting}>
-              {submitting ? 'Creating account…' : 'Create account →'}
-            </Btn>
+            <div className="actions">
+              <Back onClick={() => setStep(s => s - 1)} />
+              <span className="sp" />
+              <button type="button" className="btn primary" onClick={submit} disabled={submitting} aria-busy={submitting}>
+                {submitting ? 'Creating account…' : <>Create account <IconArrowRight size={16} className="arr" /></>}
+              </button>
+            </div>
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }

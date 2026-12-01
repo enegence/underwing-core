@@ -1,7 +1,5 @@
 import { useState, useEffect } from 'react';
 import type { Switch } from '@underwing/shared';
-import { useTheme } from '../../lib/theme';
-import { toneTextColor } from '../../lib/themeStyles';
 
 function pad(n: number) { return String(n).padStart(2, '0'); }
 
@@ -21,8 +19,8 @@ interface Props {
   nextActionAt: string | null;
 }
 
+// The next thing due, said large: what it is, how long is left, which switch, and the date.
 export default function CountdownCard({ nextSwitch, nextActionAt }: Props) {
-  const t = useTheme();
   const [remaining, setRemaining] = useState<number>(() => nextActionAt ? new Date(nextActionAt).getTime() - Date.now() : 0);
 
   useEffect(() => {
@@ -36,30 +34,27 @@ export default function CountdownCard({ nextSwitch, nextActionAt }: Props) {
 
   if (!nextSwitch || !nextActionAt) {
     return (
-      <div style={{ padding: '24px', background: t.surface, border: `2px dashed ${t.border}`, borderRadius: '3px 10px 3px 10px / 10px 3px 10px 3px', textAlign: 'center', fontFamily: "'JetBrains Mono',monospace", color: t.muted, marginBottom: '20px' }}>
-        No active switches
+      <div>
+        <p className="due"><span>No active switches</span></p>
       </div>
     );
   }
 
   const isPast = remaining <= 0;
-  const accentColor = nextSwitch.status === 'warning' ? toneTextColor(t, 'warning') : t.accent;
+  const tone = isPast ? 'bad' : nextSwitch.status === 'warning' ? 'warn' : undefined;
   const label = nextSwitch.mode === 'heartbeat' ? (nextSwitch.status === 'warning' ? 'Grace expires' : 'Check-in due') : 'Trigger';
 
   return (
-    <div style={{ padding: '24px', background: t.surface, border: `2px solid ${accentColor}`, borderRadius: '3px 10px 3px 10px / 10px 3px 10px 3px', marginBottom: '20px', textAlign: 'center' }}>
-      <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.7rem', color: t.muted, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>
-        {label}
-      </div>
-      <div style={{ fontFamily: "'Courier New', monospace", fontSize: '2.8rem', fontWeight: 'bold', color: isPast ? t.danger : accentColor, letterSpacing: '0.04em', lineHeight: 1.1 }}>
-        {isPast ? 'OVERDUE' : formatCountdown(remaining)}
-      </div>
-      <div style={{ fontFamily: "'Caveat', cursive, sans-serif", fontSize: '1rem', color: t.ink, marginTop: '6px' }}>
-        {nextSwitch.name}
-      </div>
-      <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.7rem', color: t.muted, marginTop: '2px' }}>
-        {new Date(nextActionAt).toLocaleString()}
-      </div>
+    <div>
+      <p className="due">
+        <span>{label}</span>
+        <strong className={tone}>{isPast ? 'OVERDUE' : formatCountdown(remaining)}</strong>
+      </p>
+      <p className="which">
+        <b>{nextSwitch.name}</b>
+        <br />
+        <span className="mono">{new Date(nextActionAt).toLocaleString()}</span>
+      </p>
     </div>
   );
 }

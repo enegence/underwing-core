@@ -1,45 +1,33 @@
 import type { SwitchReadiness, ReadinessCheck } from '@underwing/shared';
-import { useTheme } from '../../lib/theme';
-import { toneTextColor } from '../../lib/themeStyles';
+import { Mark, Stamp, type Tone } from '../ui';
+import { IconArrowRight } from '../icons';
 
-const STATUS_ICON: Record<string, string> = {
-  ready: '✓',
-  warning: '⚠',
-  not_ready: '✗',
-};
+function markFor(status: string): 'ok' | 'warn' | 'no' {
+  if (status === 'ready') return 'ok';
+  if (status === 'warning') return 'warn';
+  return 'no';
+}
 
-function colorFor(status: string, success: string, warning: string, danger: string, ink: string): string {
-  if (status === 'ready') return success;
-  if (status === 'warning') return warning;
-  if (status === 'not_ready') return danger;
-  return ink;
+function toneFor(status: string): Tone {
+  if (status === 'ready') return 'ok';
+  if (status === 'warning') return 'warn';
+  if (status === 'not_ready') return 'bad';
+  return 'plain';
 }
 
 function CheckItem({ check }: { check: ReadinessCheck }) {
-  const t = useTheme();
-  const color = colorFor(check.status, toneTextColor(t, 'success'), toneTextColor(t, 'warning'), t.danger, t.ink);
   return (
-    <div style={{ padding: '6px 10px', borderLeft: `3px solid ${color}`, marginBottom: '6px', background: t.surface, borderRadius: '0 4px 4px 0' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-        <span style={{ color, fontWeight: 'bold', fontFamily: "'JetBrains Mono',monospace", fontSize: '0.85rem' }}>{STATUS_ICON[check.status]}</span>
-        <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.85rem', color: t.ink, fontWeight: check.required ? 600 : 400 }}>
-          {check.label}
-        </span>
-        {!check.required && (
-          <span style={{ fontFamily: "'Inter',system-ui,sans-serif", fontSize: '0.72rem', color: t.muted }}>(optional)</span>
+    <li>
+      <Mark state={markFor(check.status)} />
+      <div>
+        <b className={check.required ? undefined : 'plain'}>{check.label}</b>
+        {!check.required && <span className="optional">(optional)</span>}
+        {check.message && <span className="why">{check.message}</span>}
+        {check.resolutionHint && check.status !== 'ready' && (
+          <span className="fix"><IconArrowRight size={14} /> {check.resolutionHint}</span>
         )}
       </div>
-      {check.message && (
-        <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.75rem', color: t.muted, marginTop: '2px', marginLeft: '18px' }}>
-          {check.message}
-        </div>
-      )}
-      {check.resolutionHint && check.status !== 'ready' && (
-        <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.72rem', color: t.accent, marginTop: '2px', marginLeft: '18px' }}>
-          → {check.resolutionHint}
-        </div>
-      )}
-    </div>
+    </li>
   );
 }
 
@@ -48,14 +36,14 @@ interface Props {
 }
 
 export default function ReadinessChecklist({ readiness }: Props) {
-  const t = useTheme();
-  const overallColor = colorFor(readiness.status, toneTextColor(t, 'success'), toneTextColor(t, 'warning'), t.danger, t.ink);
   return (
-    <div style={{ marginTop: '8px' }}>
-      <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: overallColor, fontWeight: 'bold', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-        {STATUS_ICON[readiness.status]} Readiness: {readiness.status.replace('_', ' ')}
-      </div>
-      {readiness.checks.map(c => <CheckItem key={c.id} check={c} />)}
+    <div>
+      <h3 className="h3">
+        Readiness: <Stamp tone={toneFor(readiness.status)}>{readiness.status.replace('_', ' ')}</Stamp>
+      </h3>
+      <ul className="checks">
+        {readiness.checks.map(c => <CheckItem key={c.id} check={c} />)}
+      </ul>
     </div>
   );
 }

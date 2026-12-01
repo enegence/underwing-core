@@ -1,5 +1,5 @@
 import type { Switch } from '@underwing/shared';
-import { useTheme } from '../../lib/theme';
+import { Stamp, type Tone } from '../ui';
 
 function fmt(iso: string | null): string {
   if (!iso) return 'Not set';
@@ -22,65 +22,38 @@ function getNextActionDate(sw: Switch): string | null {
   return sw.triggerAt ?? sw.nextCheckInDueAt;
 }
 
-function statusColor(status: string, accent: string, muted: string, danger: string): string {
-  if (status === 'draft' || status === 'cancelled') return muted;
-  if (status === 'armed') return accent;
-  if (status === 'warning') return '#9A5A00';
-  if (status === 'completed') return '#1F8B4C';
-  if (status === 'paused') return muted;
-  return danger;
+export function statusTone(status: string): Tone {
+  if (status === 'draft' || status === 'cancelled' || status === 'paused') return 'off';
+  if (status === 'armed') return 'blue';
+  if (status === 'warning') return 'warn';
+  if (status === 'completed') return 'ok';
+  return 'bad';
 }
 
-export default function SwitchCard({ sw, selected, onSelect }: Props) {
-  const t = useTheme();
-  const color = statusColor(sw.status, t.accent, t.muted, t.danger);
-
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div
-      onClick={onSelect}
-      style={{
-        padding: '12px 14px',
-        background: selected ? t.bg : t.surface,
-        border: `2px solid ${selected ? t.accent : t.border}`,
-        borderRadius: '3px 8px 3px 8px / 8px 3px 8px 3px',
-        cursor: 'pointer',
-        marginBottom: '8px',
-        transition: 'border-color 0.15s',
-      }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div>
-          <span style={{ fontFamily: "'Caveat', cursive, sans-serif", fontSize: '1.1rem', fontWeight: 'bold', color: t.ink }}>
-            {sw.name}
-          </span>
-          <span style={{ marginLeft: '8px', fontFamily: "'JetBrains Mono',monospace", fontSize: '0.7rem', background: color, color: t.bg, padding: '1px 6px', borderRadius: '3px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            {sw.status}
-          </span>
-        </div>
-        <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.7rem', color: t.muted, textAlign: 'right' }}>
-          <div>{sw.mode} · {sw.deploymentMode.replace('_', ' ')}</div>
-        </div>
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '4px', marginTop: '6px' }}>
-        <Stat label="Next action" value={fmt(getNextActionDate(sw))} />
-        <Stat label="Last check-in" value={fmt(sw.lastCheckInAt)} />
-        <Stat label="Contacts" value={String(sw.selectedContactIds.length)} />
-        <Stat label="Estate items" value={String(sw.selectedEstateItemIds.length)} />
-      </div>
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
     </div>
   );
+}
 
-  function Stat({ label, value }: { label: string; value: string }) {
-    return (
-      <div>
-        <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.65rem', color: t.muted, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-          {label}
-        </div>
-        <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: t.ink }}>
-          {value}
-        </div>
-      </div>
-    );
-  }
+// One switch as a ruled row on the sheet. The whole row is the button that opens it.
+export default function SwitchCard({ sw, selected, onSelect }: Props) {
+  return (
+    <button type="button" className={`sw${selected ? ' on' : ''}`} aria-pressed={selected} onClick={onSelect}>
+      <span className="sw-top">
+        <span className="sw-name">{sw.name}</span>
+        <Stamp tone={statusTone(sw.status)}>{sw.status}</Stamp>
+        <span className="sw-kind">{sw.mode} · {sw.deploymentMode.replace('_', ' ')}</span>
+      </span>
+      <dl className="facts">
+        <Fact label="Next action" value={fmt(getNextActionDate(sw))} />
+        <Fact label="Last check-in" value={fmt(sw.lastCheckInAt)} />
+        <Fact label="Contacts" value={String(sw.selectedContactIds.length)} />
+        <Fact label="Estate items" value={String(sw.selectedEstateItemIds.length)} />
+      </dl>
+    </button>
+  );
 }

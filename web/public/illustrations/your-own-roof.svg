@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 208 176" fill="none" stroke="#0B1C2C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <!-- the yellow paper house from the film: your own roof, your own hardware -->
+  <path d="M22 150h164" stroke-width="3" opacity=".28"/>
+  <path fill="#F2C46D" d="M52 150V84h76v66Z"/>
+  <path fill="#D9A84C" d="M128 150V84l34 16v50Z"/>
+  <path fill="#EFE4C6" d="M132 76V40h14v48Z"/>
+  <path d="M129 40h20" stroke-width="3.5"/>
+  <path fill="#FBF6E6" d="M40 86l50-48 50 48Z"/>
+  <path fill="#EFE4C6" d="M90 38l50 48 34 16-48-50Z"/>
+  <path fill="#DDCDA3" stroke="none" d="M92 40l34 14 44 46-30-14Z" opacity=".5"/>
+  <path d="M90 38l50 48 34 16-48-50Z"/>
+  <path fill="#0B1C2C" d="M80 150v-34h22v34Z"/>
+  <circle cx="97" cy="134" r="2" fill="#F2C46D" stroke="none"/>
+  <path fill="#F4F7FA" d="M62 100h12v14H62ZM108 100h12v14h-12Z" stroke-width="3"/>
+  <path fill="#FBF6E6" d="M140 122h14v16h-14Z" stroke-width="3"/>
+  <path d="M144 127h6M144 132h6" stroke-width="2"/>
+  <path d="M30 150v-8M36 150v-5M178 150v-7M172 150v-4" stroke-width="2.5" opacity=".5"/>
+</svg>

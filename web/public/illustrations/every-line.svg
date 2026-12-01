@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 208 176" fill="none" stroke="#0B1C2C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <!-- a sheet unfolded flat, its creases still showing: every line there to read -->
+  <path d="M30 156h150" stroke-width="3" opacity=".28"/>
+  <g transform="rotate(-4 104 88)">
+    <path fill="#FBF6E6" d="M48 22h92l22 22v106H48Z"/>
+    <path fill="#EFE4C6" stroke="none" d="M50 86h110v62H50Z" opacity=".7"/>
+    <path fill="#DDCDA3" d="M140 22v22h22Z"/>
+    <path d="M48 22h92l22 22v106H48Z"/>
+    <path d="M48 86h114M105 22v128" stroke-width="2" opacity=".3" stroke-dasharray="1 7"/>
+    <path fill="#F2C46D" stroke="none" d="M62 90h62v12H62Z"/>
+    <path d="M64 48h52M64 64h78M64 80h66M64 96h58M64 112h78M64 128h40" stroke-width="3"/>
+  </g>
+</svg>
