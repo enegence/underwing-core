@@ -169,7 +169,7 @@ export default function Release() {
         {runs.length === 0 ? (
           <p className="text">No release runs yet.</p>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label="Release runs" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>

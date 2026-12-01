@@ -104,7 +104,7 @@ export default function AuditLog() {
       {filtered.length === 0 ? (
         <p className="quiet-state">No events found.</p>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" role="region" aria-label="Audit events" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>
