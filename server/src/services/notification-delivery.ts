@@ -179,25 +179,29 @@ export function buildNotificationPayload(input: NotificationPayloadInput): {
     `For support, visit: ${SUPPORT_URL}`,
   ].join('\n');
 
+  // The Underwing look, written for mail readers: inline styles only, no web fonts,
+  // no pictures, nothing fetched from another host. Sky ground, a paper note, navy ink.
   const htmlBody = `
-    <div style="font-family: sans-serif; max-width: 500px; margin: 0 auto; padding: 40px 20px;">
-      <h2 style="color: #0B1C2C;">You have a pending claim from ${ownerDisplayName}</h2>
-      <p style="color: #4A6B8A;">
-        You have been listed as a contact in <strong>${ownerDisplayName}</strong>'s Underwing estate plan.
-      </p>
-      <p style="color: #4A6B8A;">
-        Please visit the following link to claim your information:
-      </p>
-      <a href="${claimUrl}"
-         style="display: inline-block; background: #0B1C2C; color: #DDE8F4; padding: 12px 24px;
-                text-decoration: none; border-radius: 4px; margin: 20px 0;">
-        Claim your information
-      </a>
-      <p style="color: #8AAAC8; font-size: 12px;">This link expires at ${expiryStr}.</p>
-      <p style="color: #8AAAC8; font-size: 12px;">
-        If you were not expecting this, you may safely ignore this message.<br>
-        For support: <a href="${SUPPORT_URL}">${SUPPORT_URL.replace('https://', '')}</a>
-      </p>
+    <div style="background: #CFDDEB; padding: 32px 16px; font-family: Figtree, 'Helvetica Neue', Helvetica, Arial, sans-serif;">
+      <div style="max-width: 520px; margin: 0 auto; background: #F6F9FB; border-radius: 6px; padding: 36px 32px; color: #0B1C2C; line-height: 1.55;">
+        <h2 style="margin: 0 0 16px; font-size: 24px; line-height: 1.2; color: #0B1C2C;">You have a pending claim from ${ownerDisplayName}</h2>
+        <p style="margin: 0 0 12px; font-size: 16px; color: #26445F;">
+          You have been listed as a contact in <strong style="color: #0B1C2C;">${ownerDisplayName}</strong>'s Underwing estate plan.
+        </p>
+        <p style="margin: 0; font-size: 16px; color: #26445F;">
+          Please visit the following link to claim your information:
+        </p>
+        <a href="${claimUrl}"
+           style="display: inline-block; background: #0B1C2C; color: #F6F9FB; padding: 13px 24px; font-size: 16px; font-weight: 600;
+                  text-decoration: none; border-radius: 6px; margin: 22px 0;">
+          Claim your information
+        </a>
+        <p style="margin: 0 0 8px; font-size: 13px; color: #3F5F7D;">This link expires at ${expiryStr}.</p>
+        <p style="margin: 0; font-size: 13px; color: #3F5F7D;">
+          If you were not expecting this, you may safely ignore this message.<br>
+          For support: <a href="${SUPPORT_URL}" style="color: #17628D;">${SUPPORT_URL.replace('https://', '')}</a>
+        </p>
+      </div>
     </div>
   `;
 
