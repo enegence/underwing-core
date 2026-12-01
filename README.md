@@ -15,9 +15,9 @@ Underwing Core lets you organize your estate information, designate trusted cont
 
 ## What it is NOT
 
-- Not a password manager — estate data is stored encrypted, not zero-knowledge
+- Not a password manager: estate data is stored encrypted, not zero-knowledge
 - Not a legal executor: Underwing Core delivers information; legal authority must be established separately
-- Not a guaranteed delivery system — see [Deployment modes](#deployment-modes)
+- Not a guaranteed delivery system: see [Deployment modes](#deployment-modes)
 - Not a service: Underwing Core runs on your own infrastructure
 
 ## Deployment modes
@@ -83,8 +83,8 @@ See [`.env.example`](.env.example) for all available variables.
 
 | Variable | Required | Default |
 |----------|----------|---------|
-| `UNDERWING_SECRET_KEY` | Yes | — |
-| `UNDERWING_FIELD_ENCRYPTION_KEY` | Yes | — |
+| `UNDERWING_SECRET_KEY` | Yes | none |
+| `UNDERWING_FIELD_ENCRYPTION_KEY` | Yes | none |
 | `UNDERWING_DB_PATH` | Yes | `/data/underwing.db` |
 | `UNDERWING_DATA_DIR` | Yes | `/data` |
 | `UNDERWING_APP_URL` | Yes | `http://localhost:8000` |
@@ -124,7 +124,7 @@ See [docs/backups.md](docs/backups.md) for full backup, restore, and upgrade pro
 - Password hashed with Argon2id
 - Optional TOTP second factor
 - Audit log of all owner and claim actions
-- **No zero-knowledge model in alpha** — server holds the field encryption key
+- **No zero-knowledge model in alpha.** The server holds the field encryption key.
 
 See [docs/threat-model.md](docs/threat-model.md) and [docs/key-management.md](docs/key-management.md).
 
