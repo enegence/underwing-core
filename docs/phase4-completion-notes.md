@@ -1,9 +1,11 @@
-# Aegis Core — OSS Phase 4 Completion Notes
+# Underwing Core: OSS Phase 4 Completion Notes
+
+These notes were written before the rename, when the product was called Aegis Core and its settings were named `AEGIS_*`. The settings are now `UNDERWING_*` (the old names still work; see [upgrading.md](upgrading.md#upgrading-from-aegis-core)). The setting names below are left as they were at the time.
 
 ## Phase summary
 
 OSS Phase 4 delivered the alpha polish layer on top of Phase 3's functional core.
-Goal: make Aegis Core self-hostable, documented, and safe for cautious alpha use.
+Goal: make Underwing Core self-hostable, documented, and safe for cautious alpha use.
 
 ## Implemented items
 

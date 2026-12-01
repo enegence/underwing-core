@@ -1,8 +1,8 @@
-# Security Review — Aegis Core (OSS)
+# Security Review: Underwing Core (OSS)
 
-**Date:** 2026-06-15
+**Date:** 2026-06-15 (the product was called Aegis Core at the time)
 **Reviewer:** Automated QA pass
-**Scope:** OSS repo (`aegis/`) — server, web, setup, Docker, and documentation
+**Scope:** OSS repo (`underwing-core`, then `aegis`) — server, web, setup, Docker, and documentation
 **Status:** Alpha baseline — not a formal security audit
 
 ---
