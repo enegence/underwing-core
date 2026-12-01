@@ -24,10 +24,9 @@ cd underwing-core
 
 # 3. Start the server
 ./start.sh
-
-# 4. Open in your browser
-open http://localhost:8000
 ```
+
+Then open http://localhost:8000 in your browser. `start.sh` prints the address; it uses the next free port if 8000 is taken.
 
 On first visit, the setup wizard guides you through creating an owner account. No config files beyond `.env` are needed.
 

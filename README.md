@@ -45,10 +45,9 @@ cd underwing-core
 
 # Start
 ./start.sh
-
-# Open
-open http://localhost:8000
 ```
+
+Then open http://localhost:8000 in your browser. `start.sh` prints the address; it uses the next free port if 8000 is taken.
 
 ### Without Docker
 
