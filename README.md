@@ -86,7 +86,7 @@ See [`.env.example`](.env.example) for all available variables.
 | `UNDERWING_FIELD_ENCRYPTION_KEY` | Yes | none |
 | `UNDERWING_DB_PATH` | Yes | `/data/underwing.db` |
 | `UNDERWING_DATA_DIR` | Yes | `/data` |
-| `UNDERWING_APP_URL` | Yes | `http://localhost:8000` |
+| `UNDERWING_APP_URL` | Yes | `http://localhost` (`setup.sh` writes `http://localhost:8000` unless you give another address) |
 | `UNDERWING_PORT` | No | `8000` |
 | `UNDERWING_HOST_PORT` | No | `8000` |
 | `UNDERWING_HOST` | No | `0.0.0.0` |
