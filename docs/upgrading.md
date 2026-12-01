@@ -64,7 +64,7 @@ To point an existing link at the new address, there are two ways:
 
 A new link always saves the address the hosted service reports for itself, so anything linked from now on uses `https://underwing.life`.
 
-**If you clone the repository again after it is renamed.** The GitHub repository is being renamed, and the old URL redirects, so an existing clone keeps working with `git pull`. Docker Compose names its containers after the folder it runs in. If you clone into a new folder (for example `underwing-core` instead of `aegis`), Compose there does not know about the containers started from the old folder, and `--remove-orphans` will not remove them. Before the first start in the new folder, run `docker compose down` in the old folder. This stops and removes the old container; it does not touch `data/` or `.env`. Then move `data/` and `.env` into the new folder and start with `./start.sh`.
+**If you clone the repository again under its new name.** The GitHub repository is now `enegence/underwing-core` (it was `enegence/aegis`). The old URL redirects, so an existing clone keeps working with `git pull`. Docker Compose names its containers after the folder it runs in. If you clone into a new folder (for example `underwing-core` instead of `aegis`), Compose there does not know about the containers started from the old folder, and `--remove-orphans` will not remove them. Before the first start in the new folder, run `docker compose down` in the old folder. This stops and removes the old container; it does not touch `data/` or `.env`. Then move `data/` and `.env` into the new folder and start with `./start.sh`.
 
 ## Before you upgrade
 

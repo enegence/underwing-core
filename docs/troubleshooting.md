@@ -171,5 +171,5 @@ Then log in with your passphrase.
 
 ## Getting help
 
-- [GitHub Issues](https://github.com/enegence/aegis/issues)
+- [GitHub Issues](https://github.com/enegence/underwing-core/issues)
 - [Underwing](https://underwing.life) for Relay, Hosted, and managed delivery support

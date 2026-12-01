@@ -37,8 +37,8 @@ Vault Mode is the default. **It does not guarantee automated release if this hos
 ### Docker Compose (recommended)
 
 ```bash
-git clone https://github.com/enegence/aegis.git
-cd aegis
+git clone https://github.com/enegence/underwing-core.git
+cd underwing-core
 
 # Generate secrets and write .env interactively
 ./setup.sh
@@ -53,8 +53,8 @@ open http://localhost:8000
 ### Without Docker
 
 ```bash
-git clone https://github.com/enegence/aegis.git
-cd aegis
+git clone https://github.com/enegence/underwing-core.git
+cd underwing-core
 cp .env.example .env   # Edit .env with your secrets
 npm install
 npm run build

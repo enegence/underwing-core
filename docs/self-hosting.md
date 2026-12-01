@@ -16,8 +16,8 @@ Alternatively, run without Docker: Node.js 20+, SQLite.
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/enegence/aegis.git
-cd aegis
+git clone https://github.com/enegence/underwing-core.git
+cd underwing-core
 
 # 2. Run the interactive setup script to generate your .env
 ./setup.sh

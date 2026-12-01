@@ -42,8 +42,8 @@ These files let users reproduce an exact deployment without tracking the latest 
 ### First install
 
 ```bash
-curl -O https://github.com/your-org/aegis/releases/download/v0.1.0-beta/docker-compose-v0.1.0-beta.yml
-curl -O https://github.com/your-org/aegis/releases/download/v0.1.0-beta/.env.example-v0.1.0-beta
+curl -O https://github.com/enegence/underwing-core/releases/download/v0.1.0-beta/docker-compose-v0.1.0-beta.yml
+curl -O https://github.com/enegence/underwing-core/releases/download/v0.1.0-beta/.env.example-v0.1.0-beta
 cp .env.example-v0.1.0-beta .env
 # Edit .env with your secrets
 docker compose -f docker-compose-v0.1.0-beta.yml up -d
@@ -56,7 +56,7 @@ docker compose -f docker-compose-v0.1.0-beta.yml up -d
 docker compose -f docker-compose-<old-version>.yml down
 
 # 2. Pull the new release artifacts
-curl -O https://github.com/your-org/aegis/releases/download/<new-version>/docker-compose-<new-version>.yml
+curl -O https://github.com/enegence/underwing-core/releases/download/<new-version>/docker-compose-<new-version>.yml
 
 # 3. Start the new version
 docker compose -f docker-compose-<new-version>.yml up -d
