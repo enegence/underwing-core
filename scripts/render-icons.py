@@ -3,8 +3,8 @@
 
 The art is in web/public/brand (plain outlines, fixed colours). Large icons
 use the paper bird; browser-tab sizes use the ink bird, because the cream
-facets wash out at 16 and 32 pixels. Every icon sits on the blueprint paper
-colour, which is also the manifest's background colour.
+facets wash out at 16 and 32 pixels. Every icon sits on the app's sky colour
+(--sky in web/src/index.css), which is also the manifest's background colour.
 
 Needs cairosvg and Pillow:
 
@@ -23,7 +23,7 @@ from PIL import Image
 
 PUBLIC = Path(__file__).resolve().parent.parent / "web" / "public"
 BRAND = PUBLIC / "brand"
-GROUND = (0xDD, 0xE8, 0xF4, 255)  # blueprint paper
+GROUND = (0xCF, 0xDD, 0xEB, 255)  # sky, the ground of every page
 
 # (file, width / height of its viewBox)
 PAPER_BIRD = ("bird.svg", 2112 / 1905)
