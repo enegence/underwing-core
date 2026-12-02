@@ -102,3 +102,16 @@ describe('the earlier product name', () => {
     expect(hits).toEqual(['aegis.db']);
   });
 });
+
+describe('copy', () => {
+  it('uses no stage words and no stand-in dashes on the pages', () => {
+    for (const f of sourceFiles.filter((p) => p.endsWith('.tsx'))) {
+      // code comments are for developers; everything else can reach a page
+      const text = read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+      const where = relative(src, f);
+      expect(text, where).not.toMatch(/\b(alpha|beta)\b/i);
+      expect(text, where).not.toMatch(/zero[- ]knowledge/i);
+      expect(text, where).not.toContain('—');
+    }
+  });
+});

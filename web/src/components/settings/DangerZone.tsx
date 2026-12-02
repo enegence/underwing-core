@@ -121,12 +121,12 @@ export default function DangerZone() {
 
       <DangerAction
         label="Factory Reset"
-        description="Not yet available in this alpha release."
+        description="Not available in this version."
         confirmText="factory reset"
         buttonLabel="Reset"
         onConfirm={async () => {}}
         disabled={true}
-        disabledReason="Factory reset is not available in alpha. Reinstall from scratch to reset."
+        disabledReason="Factory reset is not available in this version. Reinstall from scratch to reset."
       />
     </div>
   );

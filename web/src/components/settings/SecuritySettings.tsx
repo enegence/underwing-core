@@ -237,7 +237,7 @@ export default function SecuritySettings({ data, onSaved }: Props) {
       <section className="sub">
         <h3 className="h3">Change Passphrase</h3>
         <p className="text">
-          Password change is not yet available in this alpha release. Reinstall with a new passphrase if needed.
+          Password change is not available in this version. Reinstall with a new passphrase if needed.
         </p>
       </section>
     </div>

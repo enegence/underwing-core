@@ -85,7 +85,7 @@ export default function Dashboard() {
 
       <p className="flag">
         <span>
-          <strong>Alpha release.</strong> Verify your deployment, backups, notifications, and packet sync before relying on this system for critical information delivery.
+          <strong>Test it before you rely on it.</strong> Verify your deployment, backups, notifications, and packet sync before relying on this system for critical information delivery.
         </span>
       </p>
 
