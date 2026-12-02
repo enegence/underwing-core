@@ -152,8 +152,13 @@ export default function ClaimPortal() {
     if (!token) return;
     setActionMsg('');
     const res = await claimPost(token, 'acknowledge');
-    if (res.ok) { await loadClaim(); }
-    else { setActionMsg('Acknowledgement failed'); }
+    if (res.ok) {
+      // An acknowledged claim is closed: the server answers 403 to a fresh look-up,
+      // so show the finished state from here instead of loading the claim again.
+      setClaim(c => (c ? { ...c, acknowledgedAt: new Date().toISOString() } : c));
+    } else {
+      setActionMsg('Acknowledgement failed');
+    }
   }
 
   if (loading) {
