@@ -1,15 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { get, del } from '../lib/api';
 import type { Switch, SwitchReadiness } from '@underwing/shared';
 import SwitchCard from '../components/switches/SwitchCard';
 import SwitchForm from '../components/switches/SwitchForm';
 import ReadinessChecklist from '../components/switches/ReadinessChecklist';
 import SwitchActionButtons from '../components/switches/SwitchActionButtons';
-import { useTheme } from '../lib/theme';
-import { createActionButtonStyle } from '../lib/themeStyles';
+import { PageHead, PageState } from '../components/ui';
+import { IconPlus } from '../components/icons';
+import { BIRD } from '../lib/brand';
 
 export default function Switches() {
-  const t = useTheme();
   const [switches, setSwitches] = useState<Switch[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [readiness, setReadiness] = useState<SwitchReadiness | null>(null);
@@ -18,6 +18,17 @@ export default function Switches() {
   const [loading, setLoading] = useState(true);
 
   const selected = switches.find(s => s.id === selectedId) ?? null;
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // On a narrow screen the opened switch sits under the list, so bring it into view when one is chosen.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || selectedId === null) return;
+    if (panel.getBoundingClientRect().top > window.innerHeight * 0.6) {
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      panel.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    }
+  }, [selectedId]);
 
   useEffect(() => { loadSwitches(); }, []);
 
@@ -63,116 +74,90 @@ export default function Switches() {
   }
 
   if (loading) {
-    return (
-      <div style={{ padding: '32px', fontFamily: "'JetBrains Mono',monospace", color: t.ink }}>Loading…</div>
-    );
+    return <PageState />;
   }
 
+  const showDetail = Boolean(selected) && view !== 'create';
+
   return (
-    <div>
-      <div style={{ maxWidth: '900px', margin: '0 auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h1 style={{ fontFamily: "'Caveat', cursive, sans-serif", fontSize: '2rem', fontWeight: 'bold', color: t.ink, margin: 0 }}>
-            Switches
-          </h1>
-          {view !== 'create' && (
-            <button
-              onClick={() => { setView('create'); setSelectedId(null); setReadiness(null); }}
-              style={{ ...createActionButtonStyle(t, 'outline', false), padding: '8px 18px' }}
-            >+ New Switch</button>
+    <>
+      <PageHead title="Switches">
+        {view !== 'create' && (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => { setView('create'); setSelectedId(null); setReadiness(null); }}
+          ><IconPlus size={16} /> New Switch</button>
+        )}
+      </PageHead>
+
+      {error && <p className="alert" role="alert" style={{ marginTop: 16 }}>{error}</p>}
+
+      {view === 'create' && (
+        <div className="panel">
+          <h2 className="h2" style={{ marginBottom: 16 }}>Create Switch</h2>
+          <SwitchForm
+            onSaved={sw => { setSwitches(prev => [...prev, sw]); setView('list'); selectSwitch(sw); }}
+            onCancel={() => setView('list')}
+          />
+        </div>
+      )}
+
+      <div className={`split${showDetail ? ' two' : ''}`}>
+        <div>
+          {switches.length === 0 && view !== 'create' ? (
+            <div className="empty">
+              <img src={BIRD} alt="" width={104} height={94} />
+              <div>
+                <h2 className="h2">No switches yet</h2>
+                <p>Create a switch to start monitoring your deadman.</p>
+              </div>
+            </div>
+          ) : (
+            switches.map(sw => (
+              <SwitchCard
+                key={sw.id}
+                sw={sw}
+                selected={sw.id === selectedId}
+                onSelect={() => selectSwitch(sw)}
+              />
+            ))
           )}
         </div>
 
-        {error && (
-          <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.85rem', color: t.danger, marginBottom: '12px' }}>
-            {error}
-          </div>
-        )}
-
-        {view === 'create' && (
-          <div style={{
-            padding: '16px', background: t.surface,
-            border: `2px solid ${t.accent}`,
-            borderRadius: '3px 10px 3px 10px / 10px 3px 10px 3px',
-            marginBottom: '20px',
-          }}>
-            <h2 style={{ fontFamily: "'Caveat', cursive, sans-serif", fontSize: '1.4rem', color: t.ink, margin: '0 0 12px' }}>
-              Create Switch
-            </h2>
-            <SwitchForm
-              onSaved={sw => { setSwitches(prev => [...prev, sw]); setView('list'); selectSwitch(sw); }}
-              onCancel={() => setView('list')}
-            />
-          </div>
-        )}
-
-        <div style={{ display: 'grid', gridTemplateColumns: selected ? '1fr 1fr' : '1fr', gap: '20px' }}>
-          <div>
-            {switches.length === 0 && view !== 'create' ? (
-              <div style={{
-                padding: '40px', textAlign: 'center',
-                background: t.surface, border: `2px dashed ${t.border}`,
-                borderRadius: '3px 10px 3px 10px / 10px 3px 10px 3px',
-                fontFamily: "'JetBrains Mono',monospace", color: t.muted,
-              }}>
-                <div style={{ fontSize: '1.1rem', marginBottom: '8px' }}>No switches yet</div>
-                <div style={{ fontSize: '0.8rem' }}>Create a switch to start monitoring your deadman.</div>
-              </div>
-            ) : (
-              switches.map(sw => (
-                <SwitchCard
-                  key={sw.id}
-                  sw={sw}
-                  selected={sw.id === selectedId}
-                  onSelect={() => selectSwitch(sw)}
+        {selected && view !== 'create' && (
+          <div className="panel" ref={panelRef}>
+            {view === 'edit' ? (
+              <>
+                <h2 className="h2" style={{ marginBottom: 16 }}>Edit Switch</h2>
+                <SwitchForm
+                  existing={selected}
+                  onSaved={sw => { updateSwitch(sw); setView('list'); }}
+                  onCancel={() => setView('list')}
                 />
-              ))
+              </>
+            ) : (
+              <>
+                <div className="panel-head">
+                  <h2 className="h2">{selected.name}</h2>
+                  <div className="row">
+                    <button type="button" onClick={() => setView('edit')} className="btn sm">Edit</button>
+                    <button type="button" onClick={deleteSelected} className="btn sm danger">Delete</button>
+                  </div>
+                </div>
+
+                <SwitchActionButtons
+                  sw={selected}
+                  onUpdate={updateSwitch}
+                  onError={setError}
+                />
+
+                {readiness && <ReadinessChecklist readiness={readiness} />}
+              </>
             )}
           </div>
-
-          {selected && view !== 'create' && (
-            <div style={{
-              padding: '16px', background: t.surface,
-              border: `2px solid ${t.border}`,
-              borderRadius: '3px 10px 3px 10px / 10px 3px 10px 3px',
-              height: 'fit-content',
-            }}>
-              {view === 'edit' ? (
-                <>
-                  <h2 style={{ fontFamily: "'Caveat', cursive, sans-serif", fontSize: '1.4rem', color: t.ink, margin: '0 0 12px' }}>
-                    Edit Switch
-                  </h2>
-                  <SwitchForm
-                    existing={selected}
-                    onSaved={sw => { updateSwitch(sw); setView('list'); }}
-                    onCancel={() => setView('list')}
-                  />
-                </>
-              ) : (
-                <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <h2 style={{ fontFamily: "'Caveat', cursive, sans-serif", fontSize: '1.4rem', color: t.ink, margin: 0 }}>
-                      {selected.name}
-                    </h2>
-                    <div style={{ display: 'flex', gap: '6px' }}>
-                      <button onClick={() => setView('edit')} style={{ ...createActionButtonStyle(t, 'secondary', false), padding: '4px 10px', fontSize: '0.76rem' }}>Edit</button>
-                      <button onClick={deleteSelected} style={{ ...createActionButtonStyle(t, 'danger', false), padding: '4px 10px', fontSize: '0.76rem' }}>Delete</button>
-                    </div>
-                  </div>
-
-                  <SwitchActionButtons
-                    sw={selected}
-                    onUpdate={updateSwitch}
-                    onError={setError}
-                  />
-
-                  {readiness && <ReadinessChecklist readiness={readiness} />}
-                </>
-              )}
-            </div>
-          )}
-        </div>
+        )}
       </div>
-    </div>
+    </>
   );
 }

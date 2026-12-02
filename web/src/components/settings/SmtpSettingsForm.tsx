@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { put } from '../../lib/api';
-import { useTheme } from '../../lib/theme';
-import { createActionButtonStyle, createInputStyle, createLabelStyle, toneTextColor } from '../../lib/themeStyles';
+import { Field, Feedback, Stamp } from '../ui';
 
 interface SmtpStatus {
   configured: boolean;
@@ -19,9 +18,6 @@ interface Props {
 }
 
 export default function SmtpSettingsForm({ status, onSaved }: Props) {
-  const t = useTheme();
-  const inputStyle = createInputStyle(t);
-  const labelStyle = createLabelStyle(t);
   const [host, setHost] = useState(status.host ?? '');
   const [port, setPort] = useState(String(status.port ?? 587));
   const [user, setUser] = useState(status.user ?? '');
@@ -50,48 +46,44 @@ export default function SmtpSettingsForm({ status, onSaved }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.75rem', marginBottom: '4px', color: status.configured ? toneTextColor(t, 'success') : toneTextColor(t, 'warning') }}>
-        {status.configured ? 'Configured' : 'Not configured'}
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '10px' }}>
-        <div>
-          <label htmlFor="smtp-host" style={labelStyle}>Host</label>
-          <input id="smtp-host" style={inputStyle} value={host} onChange={e => setHost(e.target.value)} placeholder="smtp.example.com" required />
-        </div>
-        <div>
-          <label htmlFor="smtp-port" style={labelStyle}>Port</label>
-          <input id="smtp-port" style={inputStyle} type="number" value={port} onChange={e => setPort(e.target.value)} required />
-        </div>
-      </div>
-
+    <form onSubmit={handleSubmit} className="form">
       <div>
-        <label htmlFor="smtp-user" style={labelStyle}>Username</label>
-        <input id="smtp-user" style={inputStyle} value={user} onChange={e => setUser(e.target.value)} placeholder="user@example.com" required />
+        <Stamp tone={status.configured ? 'ok' : 'warn'}>{status.configured ? 'Configured' : 'Not configured'}</Stamp>
       </div>
 
-      <div>
-        <label htmlFor="smtp-password" style={labelStyle}>Password{status.hasPassword ? ' (leave blank to keep existing)' : ''}</label>
-        <input id="smtp-password" style={inputStyle} type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder={status.hasPassword ? '••••••••' : 'Enter password'} />
+      <div className="cols wide-first">
+        <Field label="Host" htmlFor="smtp-host">
+          <input id="smtp-host" className="input" value={host} onChange={e => setHost(e.target.value)} placeholder="smtp.example.com" required />
+        </Field>
+        <Field label="Port" htmlFor="smtp-port">
+          <input id="smtp-port" className="input" type="number" value={port} onChange={e => setPort(e.target.value)} required />
+        </Field>
       </div>
 
-      <div>
-        <label htmlFor="smtp-from-email" style={labelStyle}>From email</label>
-        <input id="smtp-from-email" style={inputStyle} type="email" value={fromEmail} onChange={e => setFromEmail(e.target.value)} required />
-      </div>
+      <Field label="Username" htmlFor="smtp-user">
+        <input id="smtp-user" className="input" value={user} onChange={e => setUser(e.target.value)} placeholder="user@example.com" required />
+      </Field>
 
-      <label htmlFor="smtp-secure" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontFamily: "'Inter',system-ui,sans-serif", fontSize: '0.82rem', color: t.ink, cursor: 'pointer' }}>
-        <input id="smtp-secure" type="checkbox" checked={secure} onChange={e => setSecure(e.target.checked)} style={{ accentColor: t.accent }} />
-        Use TLS/SSL
+      <Field label={<>Password{status.hasPassword ? ' (leave blank to keep existing)' : ''}</>} htmlFor="smtp-password">
+        <input id="smtp-password" className="input" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder={status.hasPassword ? '••••••••' : 'Enter password'} />
+      </Field>
+
+      <Field label="From email" htmlFor="smtp-from-email">
+        <input id="smtp-from-email" className="input" type="email" value={fromEmail} onChange={e => setFromEmail(e.target.value)} required />
+      </Field>
+
+      <label htmlFor="smtp-secure" className="check">
+        <input id="smtp-secure" type="checkbox" checked={secure} onChange={e => setSecure(e.target.checked)} />
+        <span>Use TLS/SSL</span>
       </label>
 
-      {error && <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: t.danger }}>{error}</div>}
-      {success && <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: toneTextColor(t, 'success') }}>{success}</div>}
+      <Feedback error={error} success={success} />
 
-      <button type="submit" disabled={saving} style={{ ...createActionButtonStyle(t, 'primary', saving), alignSelf: 'flex-start' }}>
-        {saving ? 'Saving…' : 'Save SMTP'}
-      </button>
+      <div>
+        <button type="submit" disabled={saving} className="btn primary">
+          {saving ? 'Saving…' : 'Save SMTP'}
+        </button>
+      </div>
     </form>
   );
 }

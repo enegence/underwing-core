@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import SmtpSettingsForm from './SmtpSettingsForm';
 import TelegramSettingsForm from './TelegramSettingsForm';
 import TestNotificationPanel from './TestNotificationPanel';
-import { useTheme } from '../../lib/theme';
 
 interface SmtpStatus {
   configured: boolean;
@@ -31,20 +30,15 @@ interface Props {
 }
 
 function SubSection({ title, children }: { title: string; children: ReactNode }) {
-  const t = useTheme();
   return (
-    <div style={{ padding: '16px', background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: '3px 8px 3px 8px / 8px 3px 8px 3px', marginBottom: '14px' }}>
-      <h3 style={{ fontFamily: "'Caveat', cursive", fontSize: '1.1rem', fontWeight: 'bold', color: t.ink, margin: '0 0 12px' }}>
-        {title}
-      </h3>
+    <section className="sub">
+      <h3 className="h3">{title}</h3>
       {children}
-    </div>
+    </section>
   );
 }
 
 export default function NotificationSettings({ data, onSaved }: Props) {
-  const t = useTheme();
-
   return (
     <div>
       <SubSection title="Email (SMTP)">
@@ -63,7 +57,7 @@ export default function NotificationSettings({ data, onSaved }: Props) {
         }} onSaved={onSaved} />
       </SubSection>
       <SubSection title="Test Notification">
-        <p style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.82rem', color: t.muted, marginTop: 0, marginBottom: '12px' }}>
+        <p className="text" style={{ marginBottom: 12 }}>
           Send a test message to verify your notification provider is working.
         </p>
         <TestNotificationPanel />

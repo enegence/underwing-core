@@ -4,8 +4,9 @@ import { getDashboard } from '../lib/dashboard';
 import CountdownCard from '../components/dashboard/CountdownCard';
 import SystemHealthCard from '../components/dashboard/SystemHealthCard';
 import SwitchSummaryCards from '../components/dashboard/SwitchSummaryCards';
-import { useTheme } from '../lib/theme';
-import { toneBadgeStyle, toneTextColor } from '../lib/themeStyles';
+import { PageHead, PageState, Stamp } from '../components/ui';
+import { IconCheck, IconWarn } from '../components/icons';
+import { BIRD } from '../lib/brand';
 
 interface Phase3DashboardExtra {
   latestPacket: { id: number; version: number; storageObjectKey: string | null; lastVerifiedAt: string | null; createdAt: string } | null;
@@ -14,41 +15,40 @@ interface Phase3DashboardExtra {
 }
 
 function Phase3StatusCards({ extra }: { extra: Phase3DashboardExtra }) {
-  const t = useTheme();
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
-      {/* Packet card */}
-      <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 6, padding: 14, fontFamily: "'JetBrains Mono',monospace" }}>
-        <div style={{ fontSize: '0.75rem', color: t.muted, marginBottom: 4 }}>Latest Packet</div>
+    <div className="g2">
+      <div className="cell">
+        <h2 className="h2">Latest Packet</h2>
         {extra.latestPacket ? (
-          <>
-            <div style={{ fontSize: '0.88rem', color: t.ink }}>v{extra.latestPacket.version}</div>
-            <div style={{ fontSize: '0.72rem', color: t.muted }}>
-              {extra.latestPacket.storageObjectKey ? '✓ Synced to storage' : '⚠ Local only'}
-            </div>
+          <div className="stack tight">
+            <p className="big">v{extra.latestPacket.version}</p>
+            <p>
+              {extra.latestPacket.storageObjectKey
+                ? <Stamp tone="ok">Synced to storage</Stamp>
+                : <Stamp tone="warn">Local only</Stamp>}
+            </p>
             {extra.latestPacket.lastVerifiedAt && (
-              <div style={{ fontSize: '0.68rem', color: t.muted }}>
+              <p className="small">
                 Verified {new Date(extra.latestPacket.lastVerifiedAt).toLocaleDateString()}
-              </div>
+              </p>
             )}
-          </>
+          </div>
         ) : (
-          <div style={{ fontSize: '0.82rem', color: t.danger }}>No packet generated</div>
+          <p className="bad-text">No packet generated</p>
         )}
       </div>
 
-      {/* Release run card */}
-      <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 6, padding: 14, fontFamily: "'JetBrains Mono',monospace" }}>
-        <div style={{ fontSize: '0.75rem', color: t.muted, marginBottom: 4 }}>Active Release</div>
+      <div className="cell">
+        <h2 className="h2">Active Release</h2>
         {extra.activeReleaseRun ? (
-          <>
-            <div style={{ fontSize: '0.88rem', color: t.danger }}>⚠ Release in progress</div>
-            <div style={{ fontSize: '0.72rem', color: t.muted }}>
-              Run #{extra.activeReleaseRun.id}: {extra.activeReleaseRun.status}
-            </div>
-          </>
+          <div className="stack tight">
+            <p className="bad-text with-icon"><IconWarn size={18} /> Release in progress</p>
+            <p className="small">
+              Run #{extra.activeReleaseRun.id}: <span className="mono">{extra.activeReleaseRun.status}</span>
+            </p>
+          </div>
         ) : (
-          <div style={{ fontSize: '0.82rem', color: toneTextColor(t, 'success') }}>✓ No active release</div>
+          <p className="ok-text with-icon"><IconCheck size={18} /> No active release</p>
         )}
       </div>
     </div>
@@ -56,7 +56,6 @@ function Phase3StatusCards({ extra }: { extra: Phase3DashboardExtra }) {
 }
 
 export default function Dashboard() {
-  const t = useTheme();
   const [summary, setSummary] = useState<(DashboardSummary & Phase3DashboardExtra) | null>(null);
   const [error, setError] = useState('');
 
@@ -77,64 +76,54 @@ export default function Dashboard() {
   }
 
   if (!summary) {
-    return (
-      <div style={{ padding: '32px', fontFamily: "'JetBrains Mono',monospace", color: t.ink }}>
-        {error || 'Loading…'}
-      </div>
-    );
+    return <PageState error={error} />;
   }
 
   return (
-    <div>
-      <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-        <h1 style={{ fontFamily: "'Caveat', cursive, sans-serif", fontSize: '2rem', fontWeight: 'bold', color: t.ink, marginBottom: '4px' }}>
-          Welcome back, {summary.ownerName}
-        </h1>
-        {/* Alpha warning */}
-        <div style={{ ...toneBadgeStyle(t, 'warning'), fontFamily: "'JetBrains Mono',monospace", fontSize: '0.75rem', borderRadius: '4px', padding: '8px 12px', marginBottom: '16px', lineHeight: 1.5 }}>
-          <strong>Alpha release.</strong> Verify your deployment, backups, notifications, and packet sync before relying on this system for critical information delivery.
-        </div>
+    <>
+      <PageHead title={<>Welcome back, {summary.ownerName}</>} />
 
-        {error && (
-          <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.82rem', color: t.danger, marginBottom: '12px' }}>{error}</div>
-        )}
+      <p className="flag">
+        <span>
+          <strong>Test it before you rely on it.</strong> Verify your deployment, backups, notifications, and packet sync.
+        </span>
+      </p>
 
-        {summary.activeSwitchCount === 0 ? (
-          <div style={{
-            padding: '40px', textAlign: 'center',
-            border: `2px dashed ${t.border}`,
-            borderRadius: '3px 10px 3px 10px / 10px 3px 10px 3px',
-            fontFamily: "'JetBrains Mono',monospace", color: t.muted,
-            marginBottom: '20px',
-          }}>
-            <div style={{ fontSize: '1.1rem', marginBottom: '8px' }}>No active switches</div>
-            <div style={{ fontSize: '0.8rem' }}>
+      {error && <p className="msg err" role="alert" style={{ paddingTop: 14 }}>{error}</p>}
+
+      {summary.activeSwitchCount === 0 ? (
+        <div className="empty" style={{ borderBottom: '2px solid var(--ink)' }}>
+          <img src={BIRD} alt="" width={104} height={94} />
+          <div>
+            <h2 className="h2">No active switches</h2>
+            <p>
               Go to <strong>Switches</strong> to create and arm your first deadman switch.
-            </div>
+            </p>
           </div>
-        ) : (
-          <>
-            <SwitchSummaryCards
-              activeSwitchCount={summary.activeSwitchCount}
-              warningSwitchCount={summary.warningSwitchCount}
-              triggeredSwitchCount={summary.triggeredSwitchCount}
-            />
-            <CountdownCard nextSwitch={summary.nextSwitch} nextActionAt={summary.nextActionAt} />
-          </>
-        )}
+        </div>
+      ) : (
+        <div className="band">
+          <CountdownCard nextSwitch={summary.nextSwitch} nextActionAt={summary.nextActionAt} />
+          <SwitchSummaryCards
+            activeSwitchCount={summary.activeSwitchCount}
+            warningSwitchCount={summary.warningSwitchCount}
+            triggeredSwitchCount={summary.triggeredSwitchCount}
+          />
+        </div>
+      )}
 
-        {(summary.latestPacket !== undefined || summary.activeReleaseRun !== undefined) && (
-          <Phase3StatusCards extra={summary} />
-        )}
+      {(summary.latestPacket !== undefined || summary.activeReleaseRun !== undefined) && (
+        <Phase3StatusCards extra={summary} />
+      )}
 
-        <SystemHealthCard health={summary.health} />
+      <SystemHealthCard health={summary.health} />
 
-        {!summary.notificationsConfigured && (
-          <div style={{ ...toneBadgeStyle(t, 'warning'), marginTop: '16px', padding: '12px 16px', borderRadius: '4px', fontFamily: "'JetBrains Mono',monospace", fontSize: '0.82rem' }}>
-            ⚠ Notifications not configured. Go to <strong>Settings</strong> to add SMTP or Telegram.
-          </div>
-        )}
-      </div>
-    </div>
+      {!summary.notificationsConfigured && (
+        <p className="alert sun" style={{ marginTop: 8 }}>
+          <IconWarn size={18} />
+          <span>Notifications not configured. Go to <strong>Settings</strong> to add SMTP or Telegram.</span>
+        </p>
+      )}
+    </>
   );
 }

@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { post } from '../../lib/api';
-import { useTheme } from '../../lib/theme';
-import { createActionButtonStyle, createInputStyle, toneBadgeStyle } from '../../lib/themeStyles';
+import { IconWarn } from '../icons';
 
 interface DangerActionProps {
   label: string;
@@ -14,7 +13,7 @@ interface DangerActionProps {
 }
 
 function DangerAction({ label, description, confirmText, buttonLabel, onConfirm, disabled, disabledReason }: DangerActionProps) {
-  const t = useTheme();
+  const inputId = useId();
   const [confirming, setConfirming] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -38,71 +37,71 @@ function DangerAction({ label, description, confirmText, buttonLabel, onConfirm,
   }
 
   return (
-    <div style={{ padding: '14px 16px', background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: '3px 8px 3px 8px / 8px 3px 8px 3px', marginBottom: '12px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <div style={{ flex: 1, marginRight: '12px' }}>
-          <div style={{ fontFamily: "'Caveat', cursive", fontSize: '1.05rem', fontWeight: 'bold', color: t.ink }}>{label}</div>
-          <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.78rem', color: t.muted, marginTop: '2px', lineHeight: 1.4 }}>
+    <section className="sub">
+      <div className="action-row">
+        <div>
+          <h3 className="h3">{label}</h3>
+          <p className="text">
             {disabled ? disabledReason : description}
-          </div>
+          </p>
         </div>
-        <button type="button" disabled={disabled} onClick={() => setConfirming(!confirming)} style={{ ...createActionButtonStyle(t, 'danger', !!disabled), flexShrink: 0 }}>
+        <button type="button" disabled={disabled} onClick={() => setConfirming(!confirming)} className="btn danger">
           {buttonLabel}
         </button>
       </div>
 
       {confirming && !disabled && (
-        <div style={{ marginTop: '12px', padding: '12px', borderRadius: '4px', ...toneBadgeStyle(t, 'danger') }}>
-          <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.78rem', marginBottom: '8px' }}>
+        <div className="confirm">
+          <label htmlFor={inputId}>
             Type <strong>{confirmText}</strong> to confirm:
-          </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          </label>
+          <div className="row">
             <input
-              style={{ ...createInputStyle(t, { flex: 1 }), border: `1.5px solid ${t.danger}` }}
+              id={inputId}
+              className="input bad grow"
               aria-label={`Type ${confirmText} to confirm ${label}`}
               value={input}
               onChange={e => setInput(e.target.value)}
               placeholder={confirmText}
               autoFocus
             />
-            <button type="button" onClick={execute} disabled={!matches || loading} style={createActionButtonStyle(t, 'danger', !matches || loading)}>
+            <button type="button" onClick={execute} disabled={!matches || loading} className="btn danger solid">
               {loading ? 'Working…' : 'Confirm'}
             </button>
           </div>
           {result && (
-            <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.78rem', color: t.danger, marginTop: '8px' }}>
+            <p className="msg err" role="status" style={{ marginTop: 8 }}>
               {result}
-            </div>
+            </p>
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
 export default function DangerZone() {
-  const t = useTheme();
-
   return (
     <div>
-      <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.82rem', color: t.muted, marginBottom: '16px', padding: '12px 14px', background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: '4px', lineHeight: 1.6 }}>
+      <div className="tray">
         <strong>Before taking any action below, back up your data.</strong>
         <br />
         Back up <code>.env</code> and <code>data/underwing.db</code> together. Neither is useful without the other.
         An install set up before the rename keeps its database at <code>data/aegis.db</code>; use that name instead.
         <br />
-        <span style={{ fontSize: '0.75rem' }}>
+        <span className="small">
           Quick backup:{' '}
-          <code style={{ background: t.bg, padding: '1px 4px', borderRadius: '2px' }}>
+          <code>
             sqlite3 data/underwing.db ".backup 'backup/underwing.db'"
           </code>
           {' '}and copy <code>.env</code>.
         </span>
       </div>
 
-      <div style={{ ...toneBadgeStyle(t, 'danger'), fontFamily: "'JetBrains Mono',monospace", fontSize: '0.82rem', marginBottom: '16px', padding: '10px 14px', borderRadius: '4px', lineHeight: 1.5 }}>
-        These actions are irreversible or hard to undo. Proceed with caution.
-      </div>
+      <p className="alert" style={{ margin: '16px 0 22px' }}>
+        <IconWarn size={18} />
+        <span>These actions are irreversible or hard to undo. Proceed with caution.</span>
+      </p>
 
       <DangerAction
         label="Clear Provider Credentials"
@@ -122,12 +121,12 @@ export default function DangerZone() {
 
       <DangerAction
         label="Factory Reset"
-        description="Not yet available in this alpha release."
+        description="Not available in this version."
         confirmText="factory reset"
         buttonLabel="Reset"
         onConfirm={async () => {}}
         disabled={true}
-        disabledReason="Factory reset is not available in alpha. Reinstall from scratch to reset."
+        disabledReason="Factory reset is not available in this version. Reinstall from scratch to reset."
       />
     </div>
   );

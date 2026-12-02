@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { get, post, del } from '../../lib/api';
-import { useTheme } from '../../lib/theme';
 import { DEFAULT_RELAY_URL, HOSTED_SITE_HOST, HOSTED_SITE_URL } from '../../lib/brand';
-import { createActionButtonStyle, createInputStyle, createLabelStyle, toneTextColor } from '../../lib/themeStyles';
+import { Field, Feedback, Stamp } from '../ui';
+import { IconCheck, IconX } from '../icons';
 
 interface RelayData {
   enabled: boolean;
@@ -40,9 +40,6 @@ interface Props {
 }
 
 export default function RelaySettings({ data, onSaved }: Props) {
-  const t = useTheme();
-  const inputStyle = createInputStyle(t);
-  const labelStyle = createLabelStyle(t);
   const [relayUrl, setRelayUrl] = useState('');
   const [linkCode, setLinkCode] = useState('');
   const [linking, setLinking] = useState(false);
@@ -134,108 +131,106 @@ export default function RelaySettings({ data, onSaved }: Props) {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.75rem', color: data.enabled ? toneTextColor(t, 'success') : toneTextColor(t, 'warning') }}>
-        {data.enabled ? `Connected: ${data.relayUrl}` : 'Not connected'}
-        {data.connectionId && <span style={{ marginLeft: '12px', color: t.muted }}>connection: {data.connectionId}</span>}
-        {data.lastHeartbeatAt && <span style={{ marginLeft: '12px', color: t.muted }}>last heartbeat: {new Date(data.lastHeartbeatAt).toLocaleString()}</span>}
-        {data.enabled && data.lastHeartbeatError && <span style={{ marginLeft: '12px', color: t.danger }}>last heartbeat failed: {data.lastHeartbeatError.replace('http_', 'HTTP ')}</span>}
+    <div className="stack">
+      <div className="row">
+        <Stamp tone={data.enabled ? 'ok' : 'warn'} wrap>
+          {data.enabled ? `Connected: ${data.relayUrl}` : 'Not connected'}
+        </Stamp>
+        {data.connectionId && <span className="small">connection: {data.connectionId}</span>}
+        {data.lastHeartbeatAt && <span className="small">last heartbeat: {new Date(data.lastHeartbeatAt).toLocaleString()}</span>}
+        {data.enabled && data.lastHeartbeatError && <span className="msg err">last heartbeat failed: {data.lastHeartbeatError.replace('http_', 'HTTP ')}</span>}
       </div>
       {data.enabled && (
-        <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.72rem', color: t.muted }}>
+        <p className="small">
           This instance sends a heartbeat to Relay automatically every few minutes while the server is running.
-        </div>
+        </p>
       )}
 
-      <div style={{ padding: '10px 14px', background: t.surface, border: `1.5px solid ${t.border}`, borderRadius: '3px 8px 3px 8px / 8px 3px 8px 3px', fontFamily: "'JetBrains Mono',monospace", fontSize: '0.78rem', color: t.muted, lineHeight: 1.5 }}>
+      <p className="tray">
         To connect to Underwing Relay: create or log in to an account at{' '}
-        <a href={HOSTED_SITE_URL} target="_blank" rel="noreferrer" style={{ color: t.accent }}>
+        <a href={HOSTED_SITE_URL} target="_blank" rel="noreferrer">
           {HOSTED_SITE_HOST}
         </a>
         , go to your account settings, and generate a link code. Paste the code and the Relay URL below.
         The link code is single-use and expires in 10 minutes.
-      </div>
+      </p>
 
       {!data.enabled ? (
-        <form onSubmit={handleLinkExchange} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div>
-            <label htmlFor="relay-url" style={labelStyle}>Relay URL</label>
-            <input id="relay-url" style={inputStyle} type="url" value={relayUrl} onChange={e => setRelayUrl(e.target.value)} placeholder={DEFAULT_RELAY_URL} required />
-          </div>
+        <form onSubmit={handleLinkExchange} className="form">
+          <Field label="Relay URL" htmlFor="relay-url">
+            <input id="relay-url" className="input" type="url" value={relayUrl} onChange={e => setRelayUrl(e.target.value)} placeholder={DEFAULT_RELAY_URL} required />
+          </Field>
+
+          <Field label={<>Link Code (from {HOSTED_SITE_HOST})</>} htmlFor="relay-link-code">
+            <input id="relay-link-code" className="input" type="text" value={linkCode} onChange={e => setLinkCode(e.target.value)} placeholder="Paste your link code here" required />
+          </Field>
+
+          <Feedback error={error} success={success} />
 
           <div>
-            <label htmlFor="relay-link-code" style={labelStyle}>Link Code (from {HOSTED_SITE_HOST})</label>
-            <input id="relay-link-code" style={inputStyle} type="text" value={linkCode} onChange={e => setLinkCode(e.target.value)} placeholder="Paste your link code here" required />
-          </div>
-
-          {error && <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: t.danger }}>{error}</div>}
-          {success && <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: toneTextColor(t, 'success') }}>{success}</div>}
-
-          <div>
-            <button type="submit" disabled={linking} style={createActionButtonStyle(t, 'primary', linking)}>
+            <button type="submit" disabled={linking} className="btn primary">
               {linking ? 'Linking…' : 'Link Relay'}
             </button>
           </div>
         </form>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {error && <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: t.danger }}>{error}</div>}
-          {success && <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: toneTextColor(t, 'success') }}>{success}</div>}
+        <div className="stack">
+          <Feedback error={error} success={success} />
 
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <button type="button" onClick={handleTest} disabled={testing} style={createActionButtonStyle(t, 'outline', testing)}>
+          <div className="row">
+            <button type="button" onClick={handleTest} disabled={testing} className="btn">
               {testing ? 'Testing…' : 'Send Heartbeat'}
             </button>
 
-            <button type="button" onClick={handleUnlink} disabled={unlinking} style={createActionButtonStyle(t, 'danger', unlinking)}>
+            <button type="button" onClick={handleUnlink} disabled={unlinking} className="btn danger">
               {unlinking ? 'Unlinking…' : 'Unlink Relay'}
             </button>
 
             {testResult && (
-              <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: testResult === 'Heartbeat sent' ? toneTextColor(t, 'success') : t.danger }}>
-                {testResult === 'Heartbeat sent' ? '✓' : '✗'} {testResult}
+              <span className={`msg with-icon ${testResult === 'Heartbeat sent' ? 'ok' : 'err'}`} role="status">
+                {testResult === 'Heartbeat sent' ? <IconCheck size={16} /> : <IconX size={16} />} {testResult}
               </span>
             )}
           </div>
 
-          <div style={{ marginTop: '8px', padding: '10px 14px', border: `1.5px solid ${t.border}`, borderRadius: '3px 8px 3px 8px / 8px 3px 8px 3px' }}>
-            <div style={{ fontFamily: "'Caveat',cursive", fontSize: '1.2rem', fontWeight: 700, color: t.ink, marginBottom: '6px' }}>Relay Escrow packet</div>
-            <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.75rem', color: t.muted, lineHeight: 1.5, marginBottom: '8px' }}>
+          <section className="sub" style={{ marginTop: 8 }}>
+            <h3 className="h3">Relay Escrow packet</h3>
+            <p className="text" style={{ marginBottom: 12 }}>
               Relay Escrow lets Underwing Relay release your packet if this server goes offline. Upload the current packet for a Relay Escrow switch,
               then in the Underwing Relay web app open Relay → Escrow, choose this packet, and paste the release key below as the escrow material.
               Re-upload and update escrow after you change the switch&apos;s contents.
-            </div>
+            </p>
             {escrowSwitches.length === 0 ? (
-              <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.75rem', color: t.muted }}>
+              <p className="small">
                 No switch uses Relay Escrow yet. Set a switch&apos;s deployment mode to Relay Escrow to upload its packet.
-              </div>
+              </p>
             ) : (
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-                <div>
-                  <label htmlFor="escrow-switch" style={labelStyle}>Switch</label>
-                  <select id="escrow-switch" style={inputStyle} value={escrowSwitchId} onChange={(e) => setEscrowSwitchId(Number(e.target.value))}>
+              <div className="row bottom">
+                <Field label="Switch" htmlFor="escrow-switch">
+                  <select id="escrow-switch" className="input" value={escrowSwitchId} onChange={(e) => setEscrowSwitchId(Number(e.target.value))}>
                     {escrowSwitches.map((sw) => <option key={sw.id} value={sw.id}>{sw.name}</option>)}
                   </select>
-                </div>
-                <button type="button" onClick={handleEscrowUpload} disabled={uploading} style={createActionButtonStyle(t, 'primary', uploading)}>
+                </Field>
+                <button type="button" onClick={handleEscrowUpload} disabled={uploading} className="btn primary" style={{ minHeight: 46 }}>
                   {uploading ? 'Uploading…' : 'Upload packet to Relay'}
                 </button>
               </div>
             )}
-            {uploadError && <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: t.danger, marginTop: '8px' }}>{uploadError}</div>}
+            {uploadError && <p className="msg err" role="alert" style={{ marginTop: 10 }}>{uploadError}</p>}
             {upload && (
-              <div style={{ marginTop: '10px', fontFamily: "'JetBrains Mono',monospace", fontSize: '0.78rem', color: t.ink }}>
-                <div style={{ color: toneTextColor(t, 'success'), marginBottom: '6px' }}>
+              <div className="stack tight" style={{ marginTop: 14 }}>
+                <p className="msg ok">
                   {upload.duplicate ? 'Relay already had this packet.' : `Uploaded as version ${upload.version}.`} Relay packet: {upload.relayPacketId}
-                </div>
-                <label htmlFor="escrow-release-key" style={labelStyle}>Release key (paste into Underwing Relay as escrow material)</label>
-                <input id="escrow-release-key" style={inputStyle} readOnly value={upload.releaseKey} onFocus={(e) => e.currentTarget.select()} />
-                <div style={{ color: t.danger, fontSize: '0.72rem', marginTop: '4px' }}>
+                </p>
+                <Field label="Release key (paste into Underwing Relay as escrow material)" htmlFor="escrow-release-key">
+                  <input id="escrow-release-key" className="input key" readOnly value={upload.releaseKey} onFocus={(e) => e.currentTarget.select()} />
+                </Field>
+                <p className="msg err">
                   Anyone with this key and the packet can read it. Paste it only into Underwing Relay, then close this page.
-                </div>
+                </p>
               </div>
             )}
-          </div>
+          </section>
         </div>
       )}
     </div>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { get, post } from '../lib/api';
-
-const T = { bg: '#DDE8F4', ink: '#0B1C2C', accent: '#1A6B9A', surface: '#C8D9ED', border: '#8AAAC8' };
+import { PageHead, PageState, Section, Stamp, type Tone } from '../components/ui';
+import { IconCheck, IconX } from '../components/icons';
 
 interface ReleaseStatus {
   activeRun: {
@@ -32,28 +32,12 @@ interface RunListItem {
   cancelledAt: string | null;
 }
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: 20, marginBottom: 16, fontFamily: 'monospace' }}>
-      <h3 style={{ margin: '0 0 12px', color: T.accent, fontSize: '0.95rem' }}>{title}</h3>
-      {children}
-    </div>
-  );
-}
+const RUN_TONE: Record<string, Tone> = {
+  active: 'blue', cascade_active: 'bad', completed: 'ok', cancelled: 'off', failed: 'bad',
+};
 
 function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    active: '#1A6B9A', cascade_active: '#8e44ad', completed: '#27ae60',
-    cancelled: '#7f8c8d', failed: '#c0392b',
-  };
-  return (
-    <span style={{
-      background: colors[status] ?? '#7f8c8d', color: '#fff',
-      padding: '2px 8px', borderRadius: 4, fontSize: '0.75rem',
-    }}>
-      {status}
-    </span>
-  );
+  return <Stamp tone={RUN_TONE[status] ?? 'off'}>{status}</Stamp>;
 }
 
 export default function Release() {
@@ -103,111 +87,112 @@ export default function Release() {
     }
   }
 
-  if (loading) return <div style={{ padding: 32, fontFamily: 'monospace', color: T.ink }}>Loading…</div>;
-  if (error) return <div style={{ padding: 32, fontFamily: 'monospace', color: '#c0392b' }}>{error}</div>;
+  if (loading) return <PageState />;
+  if (error) return <PageState error={error} />;
 
   return (
-    <div style={{ padding: '24px 32px', maxWidth: 760, fontFamily: 'monospace', color: T.ink }}>
-      <h2 style={{ margin: '0 0 20px', color: T.accent }}>Release Management</h2>
+    <>
+      <PageHead title="Release Management" />
 
       {actionMsg && (
-        <p style={{ background: '#fde8e8', color: '#c0392b', padding: '8px 12px', borderRadius: 4, marginBottom: 16 }}>
+        <p className="alert" role="status" style={{ marginTop: 16 }}>
           {actionMsg}
         </p>
       )}
 
-      {/* Active release run */}
-      <Card title="Active Release Run">
+      <Section title="Active Release Run">
         {status?.activeRun ? (
-          <>
-            <p style={{ margin: '0 0 6px' }}>
+          <div className="stack tight">
+            <p>
               Run #{status.activeRun.id}: <StatusBadge status={status.activeRun.status} />
             </p>
-            <p style={{ margin: '0 0 4px', fontSize: '0.82rem', color: '#4A6B8A' }}>
+            <p className="small">
               Triggering switch: #{status.activeRun.triggeringSwitchId}
             </p>
-            <p style={{ margin: '0 0 4px', fontSize: '0.82rem', color: '#4A6B8A' }}>
+            <p className="small">
               Started: {new Date(status.activeRun.startedAt).toLocaleString()}
             </p>
             {status.currentClaim && (
-              <p style={{ margin: '4px 0', fontSize: '0.82rem', color: '#4A6B8A' }}>
+              <p className="small">
                 Current claim: #{status.currentClaim.id} ({status.currentClaim.status}),
                 expires {new Date(status.currentClaim.expiresAt).toLocaleString()}
               </p>
             )}
             {status.activeRun.suppressedSwitchIds.length > 0 && (
-              <p style={{ margin: '4px 0', fontSize: '0.82rem', color: '#4A6B8A' }}>
+              <p className="small">
                 Suppressed switches: {status.activeRun.suppressedSwitchIds.join(', ')}
               </p>
             )}
-            <button
-              onClick={() => cancelRun(status.activeRun!.id)}
-              style={{
-                marginTop: 10, background: '#c0392b', color: '#fff', border: 'none',
-                borderRadius: 4, padding: '6px 14px', fontFamily: 'monospace', fontSize: '0.82rem', cursor: 'pointer',
-              }}
-            >
-              Cancel Release Run
-            </button>
-          </>
+            <div>
+              <button
+                type="button"
+                className="btn danger solid"
+                style={{ marginTop: 8 }}
+                onClick={() => cancelRun(status.activeRun!.id)}
+              >
+                Cancel Release Run
+              </button>
+            </div>
+          </div>
         ) : (
-          <p style={{ color: '#4A6B8A', margin: 0 }}>No active release run.</p>
+          <p className="text">No active release run.</p>
         )}
-      </Card>
+      </Section>
 
-      {/* Simulate */}
-      <Card title="Release Simulation">
-        <p style={{ margin: '0 0 10px', fontSize: '0.84rem', color: '#4A6B8A' }}>
+      <Section title="Release Simulation">
+        <p className="text" style={{ marginBottom: 14 }}>
           Validate your switch configuration without sending real notifications.
         </p>
-        <button
-          onClick={simulate}
-          style={{
-            background: T.accent, color: '#fff', border: 'none', borderRadius: 4,
-            padding: '7px 14px', fontFamily: 'monospace', fontSize: '0.82rem', cursor: 'pointer',
-          }}
-        >
+        <button type="button" className="btn" onClick={simulate}>
           Run simulation
         </button>
         {simResult && (
-          <div style={{ marginTop: 12, padding: 10, background: simResult.valid ? '#e8f5e9' : '#fde8e8', borderRadius: 4, fontSize: '0.82rem' }}>
-            <strong style={{ color: simResult.valid ? '#27ae60' : '#c0392b' }}>
-              {simResult.valid ? '✓ Configuration valid' : '✗ Issues found'}
-            </strong>
-            {simResult.issues.map((iss, i) => (
-              <p key={i} style={{ margin: '4px 0', color: '#c0392b' }}>• {iss}</p>
-            ))}
+          <div className={`alert ${simResult.valid ? 'sage' : ''}`} style={{ marginTop: 14 }}>
+            {simResult.valid ? <IconCheck size={18} /> : <IconX size={18} />}
+            <div>
+              <strong>
+                {simResult.valid ? 'Configuration valid' : 'Issues found'}
+              </strong>
+              {simResult.issues.length > 0 && (
+                <ul className="issues">
+                  {simResult.issues.map((iss, i) => (
+                    <li key={i}>{iss}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         )}
-      </Card>
+      </Section>
 
-      {/* Run history */}
-      <Card title="Run History">
+      <Section title="Run History">
         {runs.length === 0 ? (
-          <p style={{ color: '#4A6B8A', margin: 0 }}>No release runs yet.</p>
+          <p className="text">No release runs yet.</p>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
-            <thead>
-              <tr style={{ borderBottom: `1px solid ${T.border}`, color: '#4A6B8A' }}>
-                <th style={{ textAlign: 'left', padding: '4px 8px' }}>ID</th>
-                <th style={{ textAlign: 'left', padding: '4px 8px' }}>Switch</th>
-                <th style={{ textAlign: 'left', padding: '4px 8px' }}>Status</th>
-                <th style={{ textAlign: 'left', padding: '4px 8px' }}>Started</th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.map((r) => (
-                <tr key={r.id} style={{ borderBottom: `1px solid ${T.border}` }}>
-                  <td style={{ padding: '4px 8px' }}>#{r.id}</td>
-                  <td style={{ padding: '4px 8px' }}>#{r.triggeringSwitchId}</td>
-                  <td style={{ padding: '4px 8px' }}><StatusBadge status={r.status} /></td>
-                  <td style={{ padding: '4px 8px' }}>{new Date(r.startedAt).toLocaleString()}</td>
+          <div className="table-wrap" role="region" aria-label="Release runs" tabIndex={0}>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Switch</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Started</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {runs.map((r) => (
+                  <tr key={r.id}>
+                    <td>#{r.id}</td>
+                    <td>#{r.triggeringSwitchId}</td>
+                    <td><StatusBadge status={r.status} /></td>
+                    <td className="when">{new Date(r.startedAt).toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </Card>
-    </div>
+      </Section>
+    </>
   );
 }

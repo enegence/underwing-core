@@ -1,4 +1,2 @@
-export { default as SketchCard } from './SketchCard';
-export { default as InkButton } from './InkButton';
-export { default as SectionTitle } from './SectionTitle';
-export { default as StatPill } from './StatPill';
+export { Stamp, Mark, PageHead, Section, Field, Feedback, PageState } from './kit';
+export type { Tone } from './kit';

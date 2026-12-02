@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { put } from '../../lib/api';
-import { useTheme } from '../../lib/theme';
-import { createActionButtonStyle, createInputStyle, createLabelStyle, toneTextColor } from '../../lib/themeStyles';
+import { Field, Feedback } from '../ui';
 
 interface OwnerData {
   displayName: string;
@@ -23,9 +22,6 @@ const TIMEZONES = [
 ];
 
 export default function OwnerSettings({ data, onSaved }: Props) {
-  const t = useTheme();
-  const inputStyle = createInputStyle(t);
-  const labelStyle = createLabelStyle(t);
   const [displayName, setDisplayName] = useState(data.displayName);
   const [email, setEmail] = useState(data.email);
   const [phone, setPhone] = useState(data.phone ?? '');
@@ -56,35 +52,32 @@ export default function OwnerSettings({ data, onSaved }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <div>
-        <label htmlFor="owner-display-name" style={labelStyle}>Display Name</label>
-        <input id="owner-display-name" style={inputStyle} value={displayName} onChange={e => setDisplayName(e.target.value)} required />
-      </div>
-      <div>
-        <label htmlFor="owner-email" style={labelStyle}>Email</label>
-        <input id="owner-email" style={inputStyle} type="email" value={email} onChange={e => setEmail(e.target.value)} required />
-      </div>
-      <div>
-        <label htmlFor="owner-phone" style={labelStyle}>Phone (optional)</label>
-        <input id="owner-phone" style={inputStyle} type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+1 555 000 0000" />
-      </div>
-      <div>
-        <label htmlFor="owner-timezone" style={labelStyle}>Timezone</label>
-        <select id="owner-timezone" style={inputStyle} value={timezone} onChange={e => setTimezone(e.target.value)}>
+    <form onSubmit={handleSubmit} className="form">
+      <Field label="Display Name" htmlFor="owner-display-name">
+        <input id="owner-display-name" className="input" value={displayName} onChange={e => setDisplayName(e.target.value)} required />
+      </Field>
+      <Field label="Email" htmlFor="owner-email">
+        <input id="owner-email" className="input" type="email" value={email} onChange={e => setEmail(e.target.value)} required />
+      </Field>
+      <Field label="Phone (optional)" htmlFor="owner-phone">
+        <input id="owner-phone" className="input" type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+1 555 000 0000" />
+      </Field>
+      <Field label="Timezone" htmlFor="owner-timezone">
+        <select id="owner-timezone" className="input" value={timezone} onChange={e => setTimezone(e.target.value)}>
           {TIMEZONES.map(tz => (
             <option key={tz} value={tz}>{tz}</option>
           ))}
           {!TIMEZONES.includes(timezone) && <option value={timezone}>{timezone}</option>}
         </select>
+      </Field>
+
+      <Feedback error={error} success={success} />
+
+      <div>
+        <button type="submit" disabled={saving} className="btn primary">
+          {saving ? 'Saving…' : 'Save Profile'}
+        </button>
       </div>
-
-      {error && <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: t.danger }}>{error}</div>}
-      {success && <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: toneTextColor(t, 'success') }}>{success}</div>}
-
-      <button type="submit" disabled={saving} style={{ ...createActionButtonStyle(t, 'primary', saving), alignSelf: 'flex-start' }}>
-        {saving ? 'Saving…' : 'Save Profile'}
-      </button>
     </form>
   );
 }

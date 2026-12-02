@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { get } from '../lib/api';
-
-const T = { bg: '#DDE8F4', ink: '#0B1C2C', accent: '#1A6B9A', surface: '#C8D9ED', border: '#8AAAC8' };
+import { PageHead, PageState, Stamp, type Tone } from '../components/ui';
+import { IconDownload } from '../components/icons';
 
 interface AuditEvent {
   id: number;
@@ -13,19 +13,19 @@ interface AuditEvent {
   createdAt: string;
 }
 
-const EVENT_TYPE_COLORS: Record<string, string> = {
-  switch_armed: '#1A6B9A',
-  switch_cancelled: '#7f8c8d',
-  release_run_created: '#8e44ad',
-  cascade_started: '#8e44ad',
-  cascade_escalated: '#e67e22',
-  cascade_failed_all_contacts_exhausted: '#c0392b',
-  claim_opened: '#1A6B9A',
-  claim_accepted: '#27ae60',
-  claim_acknowledged: '#27ae60',
-  release_run_cancelled: '#7f8c8d',
-  packet_generated: '#2980b9',
-  packet_uploaded: '#2980b9',
+const EVENT_TYPE_TONES: Record<string, Tone> = {
+  switch_armed: 'blue',
+  switch_cancelled: 'off',
+  release_run_created: 'warn',
+  cascade_started: 'warn',
+  cascade_escalated: 'warn',
+  cascade_failed_all_contacts_exhausted: 'bad',
+  claim_opened: 'blue',
+  claim_accepted: 'ok',
+  claim_acknowledged: 'ok',
+  release_run_cancelled: 'off',
+  packet_generated: 'blue',
+  packet_uploaded: 'blue',
 };
 
 export default function AuditLog() {
@@ -61,37 +61,31 @@ export default function AuditLog() {
     window.open('/api/audit-log/export', '_blank');
   }
 
-  if (loading) return <div style={{ padding: 32, fontFamily: 'monospace', color: T.ink }}>Loading…</div>;
-  if (error) return <div style={{ padding: 32, fontFamily: 'monospace', color: '#c0392b' }}>{error}</div>;
+  if (loading) return <PageState />;
+  if (error) return <PageState error={error} />;
 
   return (
-    <div style={{ padding: '24px 32px', maxWidth: 900, fontFamily: 'monospace', color: T.ink }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20, flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0, color: T.accent }}>Audit Log</h2>
-        <button
-          onClick={handleExport}
-          style={{
-            background: T.accent, color: '#fff', border: 'none', borderRadius: 4,
-            padding: '6px 14px', fontFamily: 'monospace', fontSize: '0.82rem', cursor: 'pointer',
-          }}
-        >
-          Export JSON
+    <>
+      <PageHead title="Audit Log">
+        <button type="button" className="btn" onClick={handleExport}>
+          <IconDownload size={16} /> Export JSON
         </button>
-      </div>
+      </PageHead>
 
-      {/* Filters */}
-      <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
+      <div className="row filters">
         <input
           type="text"
+          className="input grow"
+          aria-label="Filter by event type"
           placeholder="Filter by event type…"
           value={filterType}
           onChange={(e) => setFilterType(e.target.value)}
-          style={{ padding: '5px 10px', fontFamily: 'monospace', fontSize: '0.82rem', border: `1px solid ${T.border}`, borderRadius: 4, flex: 1, minWidth: 200 }}
         />
         <select
+          className="input"
+          aria-label="Filter by actor"
           value={filterActor}
           onChange={(e) => setFilterActor(e.target.value)}
-          style={{ padding: '5px 10px', fontFamily: 'monospace', fontSize: '0.82rem', border: `1px solid ${T.border}`, borderRadius: 4 }}
         >
           <option value="">All actors</option>
           <option value="owner">owner</option>
@@ -99,46 +93,44 @@ export default function AuditLog() {
           <option value="contact">contact</option>
         </select>
         <button
+          type="button"
+          className="btn quiet"
           onClick={() => { setFilterType(''); setFilterActor(''); }}
-          style={{ background: 'transparent', border: `1px solid ${T.border}`, borderRadius: 4, padding: '5px 10px', fontFamily: 'monospace', fontSize: '0.82rem', cursor: 'pointer', color: '#4A6B8A' }}
         >
           Clear
         </button>
       </div>
 
       {filtered.length === 0 ? (
-        <p style={{ color: '#4A6B8A' }}>No events found.</p>
+        <p className="quiet-state">No events found.</p>
       ) : (
-        <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
+        <div className="table-wrap" role="region" aria-label="Audit events" tabIndex={0}>
+          <table className="table">
             <thead>
-              <tr style={{ background: T.border, color: T.ink }}>
-                <th style={{ padding: '8px 10px', textAlign: 'left' }}>Time</th>
-                <th style={{ padding: '8px 10px', textAlign: 'left' }}>Event</th>
-                <th style={{ padding: '8px 10px', textAlign: 'left' }}>Actor</th>
-                <th style={{ padding: '8px 10px', textAlign: 'left' }}>Switch</th>
-                <th style={{ padding: '8px 10px', textAlign: 'left' }}>Metadata</th>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col">Event</th>
+                <th scope="col">Actor</th>
+                <th scope="col">Switch</th>
+                <th scope="col">Metadata</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((evt) => (
-                <tr key={evt.id} style={{ borderBottom: `1px solid ${T.border}` }}>
-                  <td style={{ padding: '6px 10px', whiteSpace: 'nowrap', color: '#4A6B8A' }}>
+                <tr key={evt.id}>
+                  <td className="when">
                     {new Date(evt.createdAt).toLocaleString()}
                   </td>
-                  <td style={{ padding: '6px 10px' }}>
-                    <span style={{
-                      background: EVENT_TYPE_COLORS[evt.eventType] ?? '#7f8c8d',
-                      color: '#fff', padding: '1px 6px', borderRadius: 3, fontSize: '0.72rem',
-                    }}>
+                  <td>
+                    <Stamp tone={EVENT_TYPE_TONES[evt.eventType] ?? 'plain'}>
                       {evt.eventType}
-                    </span>
+                    </Stamp>
                   </td>
-                  <td style={{ padding: '6px 10px', color: '#4A6B8A' }}>{evt.actorType}</td>
-                  <td style={{ padding: '6px 10px', color: '#4A6B8A' }}>
+                  <td>{evt.actorType}</td>
+                  <td>
                     {evt.switchId != null ? `#${evt.switchId}` : 'None'}
                   </td>
-                  <td style={{ padding: '6px 10px', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: T.ink }}>
+                  <td className="meta" title={evt.metadata ? JSON.stringify(evt.metadata) : undefined}>
                     {evt.metadata ? JSON.stringify(evt.metadata) : 'None'}
                   </td>
                 </tr>
@@ -148,9 +140,9 @@ export default function AuditLog() {
         </div>
       )}
 
-      <p style={{ marginTop: 12, fontSize: '0.75rem', color: '#4A6B8A' }}>
+      <p className="small" style={{ marginTop: 14 }}>
         Showing {filtered.length} of {events.length} events. All metadata is redacted of PII.
       </p>
-    </div>
+    </>
   );
 }

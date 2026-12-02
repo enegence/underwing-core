@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { get, post, put } from '../../lib/api';
 import type { Switch, Contact, EstateItem } from '@underwing/shared';
-import { useTheme } from '../../lib/theme';
-import { createActionButtonStyle, createInputStyle, createLabelStyle, toneTextColor } from '../../lib/themeStyles';
+import { Field } from '../ui';
 
 const DEPLOYMENT_COPY: Record<string, string> = {
   vault: 'Vault Mode stores and organizes your legacy information locally. It does not guarantee automated release if this machine is offline, destroyed, inaccessible, or unable to notify your contacts.',
@@ -19,9 +18,6 @@ interface Props {
 }
 
 export default function SwitchForm({ existing, onSaved, onCancel }: Props) {
-  const t = useTheme();
-  const inputStyle = createInputStyle(t);
-  const labelStyle = createLabelStyle(t);
   const [name, setName] = useState(existing?.name ?? '');
   const [mode, setMode] = useState<'trip' | 'heartbeat'>(existing?.mode ?? 'heartbeat');
   const [deploymentMode, setDeploymentMode] = useState<string>(existing?.deploymentMode ?? 'vault');
@@ -80,100 +76,89 @@ export default function SwitchForm({ existing, onSaved, onCancel }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <div>
-        <label htmlFor="switch-name" style={labelStyle}>Name</label>
-        <input id="switch-name" style={inputStyle} value={name} onChange={e => setName(e.target.value)} required placeholder="e.g. Primary switch" />
-      </div>
+    <form onSubmit={handleSubmit} className="form">
+      <Field label="Name" htmlFor="switch-name">
+        <input id="switch-name" className="input" value={name} onChange={e => setName(e.target.value)} required placeholder="e.g. Primary switch" />
+      </Field>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-        <div>
-          <label htmlFor="switch-mode" style={labelStyle}>Mode</label>
-          <select id="switch-mode" style={inputStyle} value={mode} onChange={e => setMode(e.target.value as 'trip' | 'heartbeat')}>
+      <div className="cols">
+        <Field label="Mode" htmlFor="switch-mode">
+          <select id="switch-mode" className="input" value={mode} onChange={e => setMode(e.target.value as 'trip' | 'heartbeat')}>
             <option value="heartbeat">Heartbeat</option>
             <option value="trip">Trip (date-based)</option>
           </select>
-        </div>
-        <div>
-          <label htmlFor="switch-deployment-mode" style={labelStyle}>Deployment mode</label>
-          <select id="switch-deployment-mode" style={inputStyle} value={deploymentMode} onChange={e => setDeploymentMode(e.target.value)}>
+        </Field>
+        <Field label="Deployment mode" htmlFor="switch-deployment-mode">
+          <select id="switch-deployment-mode" className="input" value={deploymentMode} onChange={e => setDeploymentMode(e.target.value)}>
             <option value="vault">Vault</option>
             <option value="dead_drop">Packet Mirror</option>
             <option value="relay_monitoring">Relay Monitoring</option>
             <option value="relay_escrow">Relay Escrow</option>
             <option value="hosted">Hosted</option>
           </select>
-        </div>
+        </Field>
       </div>
 
-      <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.75rem', color: t.muted, padding: '8px 10px', background: t.surface, borderRadius: '4px', borderLeft: `3px solid ${t.accent}` }}>
-        {DEPLOYMENT_COPY[deploymentMode]}
-      </div>
+      <p className="tray">{DEPLOYMENT_COPY[deploymentMode]}</p>
 
       {mode === 'trip' && (
-        <div>
-          <label htmlFor="switch-trigger-at" style={labelStyle}>Trigger date/time</label>
-          <input id="switch-trigger-at" style={inputStyle} type="datetime-local" value={triggerAt} onChange={e => setTriggerAt(e.target.value)} required />
-        </div>
+        <Field label="Trigger date/time" htmlFor="switch-trigger-at">
+          <input id="switch-trigger-at" className="input mid" type="datetime-local" value={triggerAt} onChange={e => setTriggerAt(e.target.value)} required />
+        </Field>
       )}
 
       {mode === 'heartbeat' && (
-        <div>
-          <label htmlFor="switch-heartbeat-interval-days" style={labelStyle}>Heartbeat interval (days)</label>
-          <input id="switch-heartbeat-interval-days" style={inputStyle} type="number" min={1} max={365} value={heartbeatIntervalDays} onChange={e => setHeartbeatIntervalDays(e.target.value)} required />
-        </div>
+        <Field label="Heartbeat interval (days)" htmlFor="switch-heartbeat-interval-days">
+          <input id="switch-heartbeat-interval-days" className="input narrow" type="number" min={1} max={365} value={heartbeatIntervalDays} onChange={e => setHeartbeatIntervalDays(e.target.value)} required />
+        </Field>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-        <div>
-          <label htmlFor="switch-warning-window-days" style={labelStyle}>Warning window (days)</label>
-          <input id="switch-warning-window-days" style={inputStyle} type="number" min={0} value={warningWindowDays} onChange={e => setWarningWindowDays(e.target.value)} />
-        </div>
-        <div>
-          <label htmlFor="switch-grace-period-hours" style={labelStyle}>Grace period (hours)</label>
-          <input id="switch-grace-period-hours" style={inputStyle} type="number" min={1} value={gracePeriodHours} onChange={e => setGracePeriodHours(e.target.value)} />
-        </div>
+      <div className="cols">
+        <Field label="Warning window (days)" htmlFor="switch-warning-window-days">
+          <input id="switch-warning-window-days" className="input" type="number" min={0} value={warningWindowDays} onChange={e => setWarningWindowDays(e.target.value)} />
+        </Field>
+        <Field label="Grace period (hours)" htmlFor="switch-grace-period-hours">
+          <input id="switch-grace-period-hours" className="input" type="number" min={1} value={gracePeriodHours} onChange={e => setGracePeriodHours(e.target.value)} />
+        </Field>
       </div>
 
       {contacts.length > 0 && (
-        <div>
-          <div style={labelStyle}>Contacts to notify</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+        <Field label="Contacts to notify">
+          <div className="chips">
             {contacts.map(c => {
               const active = selectedContactIds.includes(c.id);
               return (
-                <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontFamily: "'Inter',system-ui,sans-serif", fontSize: '0.8rem', color: t.ink, cursor: 'pointer', padding: '3px 8px', borderRadius: '4px', background: active ? `${t.accent}22` : t.bg, border: `1px solid ${active ? t.accent : t.border}` }}>
-                  <input type="checkbox" checked={active} onChange={() => setSelectedContactIds(toggleId(selectedContactIds, c.id))} style={{ accentColor: t.accent }} />
+                <label key={c.id} className={`chip${active ? ' on' : ''}`}>
+                  <input type="checkbox" checked={active} onChange={() => setSelectedContactIds(toggleId(selectedContactIds, c.id))} />
                   {c.fullName}
                 </label>
               );
             })}
           </div>
-        </div>
+        </Field>
       )}
 
       {estateItems.length > 0 && (
-        <div>
-          <div style={labelStyle}>Estate items to include</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+        <Field label="Estate items to include">
+          <div className="chips">
             {estateItems.map(item => {
               const active = selectedEstateItemIds.includes(item.id);
               return (
-                <label key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontFamily: "'Inter',system-ui,sans-serif", fontSize: '0.8rem', color: t.ink, cursor: 'pointer', padding: '3px 8px', borderRadius: '4px', background: active ? `${t.accent}22` : t.bg, border: `1px solid ${active ? t.accent : t.border}` }}>
-                  <input type="checkbox" checked={active} onChange={() => setSelectedEstateItemIds(toggleId(selectedEstateItemIds, item.id))} style={{ accentColor: t.accent }} />
+                <label key={item.id} className={`chip${active ? ' on' : ''}`}>
+                  <input type="checkbox" checked={active} onChange={() => setSelectedEstateItemIds(toggleId(selectedEstateItemIds, item.id))} />
                   {item.category}: {item.title}
                 </label>
               );
             })}
           </div>
-        </div>
+        </Field>
       )}
 
-      {error && <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: t.danger }}>{error}</div>}
+      {error && <div className="msg err" role="alert">{error}</div>}
 
-      <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-        <button type="button" onClick={onCancel} style={createActionButtonStyle(t, 'secondary', false)}>Cancel</button>
-        <button type="submit" disabled={saving} style={createActionButtonStyle(t, 'primary', saving)}>
+      <div className="row end">
+        <button type="button" onClick={onCancel} className="btn">Cancel</button>
+        <button type="submit" disabled={saving} className="btn primary">
           {saving ? 'Saving…' : existing ? 'Save changes' : 'Create switch'}
         </button>
       </div>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 208 176" fill="none" stroke="#0B1C2C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <!-- a key folded from paper, with a tag tied to it -->
+  <path d="M30 150h150" stroke-width="3" opacity=".28"/>
+  <g transform="rotate(-18 104 84)">
+    <path fill="#FBF6E6" d="M92 72h82l12 12-12 12h-10v14h-14V96h-10v10h-12V96H92Z"/>
+    <path fill="#DDCDA3" stroke="none" d="M94 84h90l-10 10h-10v14h-12V94H140v10h-10V94H94Z"/>
+    <path d="M92 72h82l12 12-12 12h-10v14h-14V96h-10v10h-12V96H92Z"/>
+    <path fill="#FBF6E6" d="M58 44l34 14v52l-34 14-34-14V58Z"/>
+    <path fill="#EFE4C6" stroke="none" d="M58 46v76l32-13V59Z"/>
+    <path fill="#DDCDA3" stroke="none" d="M26 59v50l32 13V84Z" opacity=".55"/>
+    <path d="M58 44l34 14v52l-34 14-34-14V58Z"/>
+    <path d="M58 44v24M24 58l22 12M92 58l-22 12M58 124v-24M24 110l22-12M92 110l-22-12" stroke-width="1.8" opacity=".6"/>
+    <path fill="#CFDDEB" d="M58 68l14 8v16l-14 8-14-8V76Z"/>
+  </g>
+  <path d="M44 100c-8 14-10 26-4 38" stroke-width="3"/>
+  <g transform="rotate(14 46 150)">
+    <path fill="#F2C46D" d="M28 138h30l8 12-8 12H28Z"/>
+    <circle cx="57" cy="150" r="2.5" fill="#0B1C2C" stroke="none"/>
+    <path d="M34 146h14M34 154h10" stroke-width="2.5"/>
+  </g>
+</svg>

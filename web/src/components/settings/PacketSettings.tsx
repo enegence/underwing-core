@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { put } from '../../lib/api';
-import { useTheme } from '../../lib/theme';
-import { createActionButtonStyle, createInputStyle, createLabelStyle, toneTextColor } from '../../lib/themeStyles';
+import { Field, Feedback } from '../ui';
 
 interface PacketsData {
   retentionDays: number | null;
@@ -13,9 +12,6 @@ interface Props {
 }
 
 export default function PacketSettings({ data, onSaved }: Props) {
-  const t = useTheme();
-  const inputStyle = createInputStyle(t);
-  const labelStyle = createLabelStyle(t);
   const [retentionDays, setRetentionDays] = useState(
     data.retentionDays != null ? String(data.retentionDays) : '',
   );
@@ -41,18 +37,21 @@ export default function PacketSettings({ data, onSaved }: Props) {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      <p style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.82rem', color: t.muted, margin: 0, lineHeight: 1.5 }}>
+    <div className="stack">
+      <p className="text">
         Packets are encrypted archives of your estate information built by the worker.
         Retention controls how long old packets are kept after a new one is generated.
       </p>
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <div>
-          <label htmlFor="packet-retention-days" style={labelStyle}>Retention Days (blank = keep forever)</label>
+      <form onSubmit={handleSubmit} className="form">
+        <Field
+          label="Retention Days (blank = keep forever)"
+          htmlFor="packet-retention-days"
+          hint={retentionDays ? <>Old packets deleted after {retentionDays} days</> : undefined}
+        >
           <input
             id="packet-retention-days"
-            style={{ ...inputStyle, maxWidth: '200px' }}
+            className="input narrow"
             type="number"
             min={0}
             max={3650}
@@ -60,19 +59,15 @@ export default function PacketSettings({ data, onSaved }: Props) {
             onChange={e => setRetentionDays(e.target.value)}
             placeholder="e.g. 90"
           />
-          {retentionDays && (
-            <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.75rem', color: t.muted, marginTop: '4px' }}>
-              Old packets deleted after {retentionDays} days
-            </div>
-          )}
+        </Field>
+
+        <Feedback error={error} success={success} />
+
+        <div>
+          <button type="submit" disabled={saving} className="btn primary">
+            {saving ? 'Saving…' : 'Save Packets'}
+          </button>
         </div>
-
-        {error && <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: t.danger }}>{error}</div>}
-        {success && <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '0.8rem', color: toneTextColor(t, 'success') }}>{success}</div>}
-
-        <button type="submit" disabled={saving} style={{ ...createActionButtonStyle(t, 'primary', saving), alignSelf: 'flex-start' }}>
-          {saving ? 'Saving…' : 'Save Packets'}
-        </button>
       </form>
     </div>
   );

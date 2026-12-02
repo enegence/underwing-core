@@ -31,7 +31,11 @@ All required inputs carry `aria-required="true"`.
 
 - All interactive elements (buttons, inputs, links) are reachable via Tab.
 - Deployment mode selection cards in Setup use `role="radiogroup"` / `role="radio"` with keyboard Enter/Space activation.
-- Focus rings are applied on focus via inline `outline` style changes (since the app uses inline CSS-in-JS — Tailwind's `focus-visible:ring` is used in SaaS components).
+- Every focusable element shows a focus ring when reached by keyboard. One `:focus-visible` rule in `web/src/index.css` draws it; text fields add a mustard ring of their own.
+- The signed-in app starts with a "Skip to main content" link, shown when it receives focus.
+- The switch list is made of buttons, so a switch can be opened with Enter or Space.
+- On phones, buttons and tabs are at least 44 px tall.
+- Motion is limited to short hover and state changes, and is switched off when the browser asks for reduced motion.
 
 ### Semantic structure
 
@@ -52,11 +56,9 @@ The following are acknowledged limitations in this alpha release:
 
 4. **Modal/dialog focus trapping.** There are currently no modal dialogs in the OSS UI. If modals are added in future phases, they must implement focus trapping (`aria-modal="true"`, focus lock, return focus on close).
 
-5. **Color contrast not formally audited.** The blue-on-light-blue palette (`#1A6B9A` on `#DDE8F4`) should be verified against WCAG AA (4.5:1 for normal text, 3:1 for large text) with a contrast checker. This has not been done.
+5. **Color contrast is measured, not independently audited.** Every text and ground pair in `web/src/index.css` was computed against WCAG AA and is at least 4.5:1 (the lowest are muted text, links and warnings on the sky ground, at about 4.8:1). Disabled buttons are dimmed below that on purpose. No outside audit has been done.
 
-6. **No skip navigation link.** Long pages do not have a "Skip to main content" link for keyboard users. Should be added before public release.
-
-7. **Dynamic content in ClaimPortal.** Step progression is driven by state changes that re-render sections. Screen reader users may benefit from a summary `aria-live` announcement when a step completes; only error messages are currently announced assertively.
+6. **Dynamic content in ClaimPortal.** Step progression is driven by state changes that re-render sections. Screen reader users may benefit from a summary `aria-live` announcement when a step completes; only error messages are currently announced assertively.
 
 ## How to Test Manually
 

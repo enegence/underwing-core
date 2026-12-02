@@ -1,7 +1,6 @@
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { get, post, invalidateCsrfToken } from './lib/api';
-import { useTheme } from './lib/theme';
 import AppShell from './components/layout/AppShell';
 import { OSS_NAV_ITEMS } from './components/layout/navModel';
 import Login from './pages/Login';
@@ -40,7 +39,6 @@ function AuthedApp() {
 }
 
 export default function App() {
-  const t = useTheme();
   const [authStatus, setAuthStatus] = useState<'loading' | 'setup' | 'login' | 'authenticated'>('loading');
 
   useEffect(() => { checkAuth(); }, []);
@@ -61,8 +59,8 @@ export default function App() {
 
   if (authStatus === 'loading') {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Caveat', cursive, sans-serif", fontSize: '2rem', background: t.bg, color: t.ink }}>
-        Loading…
+      <div className="stage">
+        <p className="quiet-state" role="status">Loading…</p>
       </div>
     );
   }

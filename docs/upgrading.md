@@ -45,7 +45,9 @@ The line names the variable and never prints its value. To clear the warnings, r
 
 **Your database stays where it is.** New installs use `data/underwing.db`. If `data/aegis.db` exists and `data/underwing.db` does not, the server keeps using `data/aegis.db` and logs one line saying so. Nothing is moved, copied or created beside it. Wherever this documentation says `data/underwing.db`, use `data/aegis.db` on such an install. If you want the new file name, stop the server, rename `aegis.db` (and any `aegis.db-wal` and `aegis.db-shm` beside it) to `underwing.db`, set `UNDERWING_DB_PATH` to match if you set a path, and start again. This is optional.
 
-**You sign in once more.** The session cookie is now `underwing_session`, so the browser's old session is not recognised. Sign in again; nothing else is lost. Your saved theme choice carries over.
+**You sign in once more.** The session cookie is now `underwing_session`, so the browser's old session is not recognised. Sign in again; nothing else is lost.
+
+**The app looks different.** It now has one light look, the same paper look as the Underwing site. The Appearance setting is gone, so a dark theme chosen earlier no longer applies. Your data, switches and settings are untouched.
 
 **Mirrored packets stay reachable.** Packets already mirrored to S3 keep their object keys (old default prefix `aegis`, suffix `.aegis.enc`); each packet's exact key is stored in the database and is what verify, download and delete use. A prefix you already saved stays in effect. New installs default to the prefix `underwing`, and new uploads everywhere end in `.underwing.enc`. If your bucket policy only allows `*.aegis.enc` object names, widen it to cover `.underwing.enc` under your prefix.
 
