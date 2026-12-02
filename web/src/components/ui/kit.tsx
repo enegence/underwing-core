@@ -70,6 +70,6 @@ export function Feedback({ error, success }: { error?: string; success?: string 
 /** The words shown while a page fetches its data, or when the fetch failed. */
 export function PageState({ error }: { error?: string }) {
   return error
-    ? <div className="quiet-state bad-text" role="alert">{error}</div>
+    ? <div className="quiet-state"><p className="alert" role="alert">{error}</p></div>
     : <div className="quiet-state" role="status">Loading…</div>;
 }

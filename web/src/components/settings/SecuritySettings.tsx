@@ -116,7 +116,7 @@ export default function SecuritySettings({ data, onSaved }: Props) {
         {mode === 'setup' && setup && (
           <div className="form" style={{ marginTop: 16 }}>
             <p className="text">
-              Scan the QR code with your authenticator app, or enter the secret manually.
+              Enter this secret in your authenticator app, or open the link below on the device that has the app.
             </p>
 
             <Field label="Manual entry secret">
