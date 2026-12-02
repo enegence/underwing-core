@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { BIRD, PACKET_DOWNLOAD_NAME, downloadNameFromHeader } from '../../lib/brand';
 import { Mark } from '../../components/ui';
 import { IconDownload, IconKey, IconWarn } from '../../components/icons';
+import { claimPost } from '../../lib/claim';
 
 interface ClaimSummary {
   claimId: number;
@@ -56,15 +57,6 @@ function currentStep(claim: ClaimSummary): number {
   if (!claim.acceptedAt) return 3;
   if (!claim.keyViewedAt) return 4;
   return 5;
-}
-
-async function claimPost(token: string, action: string, body?: object) {
-  const res = await fetch(`/api/claim/${token}/${action}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  return res;
 }
 
 export default function ClaimPortal() {
