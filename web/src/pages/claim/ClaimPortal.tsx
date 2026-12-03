@@ -59,6 +59,8 @@ function currentStep(claim: ClaimSummary): number {
   return 5;
 }
 
+const NETWORK_ERROR = 'network';
+
 export default function ClaimPortal() {
   const { token } = useParams<{ token: string }>();
   const [claim, setClaim] = useState<ClaimSummary | null>(null);
@@ -83,7 +85,7 @@ export default function ClaimPortal() {
       setClaim(data);
       setStep(data.status);
     } catch {
-      setError('Network error. Please try again.');
+      setError(NETWORK_ERROR);
     }
     setLoading(false);
   }
@@ -168,10 +170,12 @@ export default function ClaimPortal() {
   if (error) {
     return (
       <Frame>
-        <Heading>Claim Not Available</Heading>
-        <p role="alert" className="alert" style={{ margin: '20px 0 14px' }}>{error}</p>
-        <p className="text">
-          This link may be expired, already used, or invalid. If you believe this is an error, contact the person who sent you this link.
+        <Heading>{error === NETWORK_ERROR ? 'Could not open this link' : 'This link cannot be opened'}</Heading>
+        {/* The server's own words ("Not found") tell a reader nothing; they get a sentence instead. */}
+        <p role="alert" className="text" style={{ margin: '20px 0 0' }}>
+          {error === NETWORK_ERROR
+            ? 'The page could not reach the server. Check your connection and open the link again.'
+            : 'It may have run out, been used already, or lost part of its address on the way. Open it again from the message you received. If it still does not open, reply to that message or ask the person who looks after this Underwing.'}
         </p>
       </Frame>
     );

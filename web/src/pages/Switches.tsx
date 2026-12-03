@@ -110,7 +110,7 @@ export default function Switches() {
               <img src={BIRD} alt="" width={104} height={94} />
               <div>
                 <h2 className="h2">No switches yet</h2>
-                <p>Create a switch to start monitoring your deadman.</p>
+                <p>Create a switch, and Underwing starts keeping watch.</p>
               </div>
             </div>
           ) : (

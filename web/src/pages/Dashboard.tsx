@@ -97,7 +97,7 @@ export default function Dashboard() {
           <div>
             <h2 className="h2">No active switches</h2>
             <p>
-              Go to <strong>Switches</strong> to create and arm your first deadman switch.
+              Go to <strong>Switches</strong> to create and arm your first switch.
             </p>
           </div>
         </div>
